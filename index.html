@@ -11,7 +11,8 @@
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
 
-  gtag('config', 'G-DRYF42HMZE');
+  // The address as it arrived, because account.js tidies the utm_ tags out of it before Google's script loads.
+  gtag('config', 'G-DRYF42HMZE', { page_location: location.href });
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -87,7 +88,6 @@
         <button class="link" type="button" id="clear" hidden>Remove my prices for this city</button>
       </form>
     </section>
-    <p class="book" id="book" hidden></p>
   </section>
 
   <div class="panels">
@@ -120,20 +120,6 @@
     </div>
   </div>
 
-  <div class="extras">
-      <section class="panel" id="partners-panel" aria-labelledby="partners-h" hidden>
-        <h2 id="partners-h">Partners</h2>
-        <p class="note" id="partners-note"></p>
-        <ul class="partners" id="partners"></ul>
-      </section>
-      <section class="panel" id="useful-panel" aria-labelledby="useful-h" hidden>
-        <h2 id="useful-h">Travel Resources</h2>
-        <p class="note" id="useful-note"></p>
-        <ul class="partners" id="useful"></ul>
-        <p class="note">Booking links. We may earn a small commission, at no cost to you. They never change our prices.</p>
-      </section>
-  </div>
-
   <footer>
     <p>Prices marked "Sample" haven't been checked yet, so don't rely on them. Exchange rates are approximate and fixed in the app.</p>
     <p class="settings">
@@ -145,11 +131,10 @@
         </select>
       </label>
     </p>
-    <p class="mtp" id="mtp" hidden>Planning the trip? <a class="link" id="mtp-link" target="_blank" rel="noopener">Try MrTravelPants</a>, our trip planner.</p>
     <p class="links"><button class="link" type="button" data-welcome>How Bule works</button>
       <button class="link" type="button" data-about>About Bule</button>
-      <a class="link" href="#partners-panel" id="partners-link" hidden>Partners</a>
-      <a class="link" href="#useful-panel" id="useful-link" hidden>Travel Resources</a>
+      <button class="link" type="button" id="partners-link" hidden>Partners</button>
+      <button class="link" type="button" id="useful-link" hidden>Travel</button>
       <button class="link" type="button" data-privacy>Privacy</button>
       <a class="link" href="mailto:hello@bule.life?subject=Bule">Contact us</a>
       <a class="link" data-tip data-tip-link target="_blank" rel="noopener" hidden>Leave a tip</a></p>
@@ -230,7 +215,7 @@
       <button class="x" type="button" id="account-x" aria-label="Close">&times;</button>
     </div>
     <div id="acc-out">
-      <p class="note" id="acc-intro">You don't need an account to use Bule. Signing in lets us know who's using it and we inform you of the new cities we support.</p>
+      <p class="note" id="acc-intro">You don't need an account to use Bule. Signing in improves your experience, lets us know who's using it, and means we can tell you about the new cities we support.</p>
       <button class="google-btn" type="button" id="acc-google" hidden>
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
         Continue with Google
@@ -300,6 +285,29 @@
       <button class="link" type="button" id="go-share">Share this page</button>
       <button class="link" type="button" id="go-print">Print it</button>
     </p>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="partners-sheet" aria-labelledby="partners-h">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <h2 id="partners-h">Partners</h2>
+      <button class="x" type="button" id="partners-x" aria-label="Close">&times;</button>
+    </div>
+    <p class="note" id="partners-note"></p>
+    <ul class="partners" id="partners"></ul>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="useful-sheet" aria-labelledby="useful-h">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <h2 id="useful-h">Travel Resources</h2>
+      <button class="x" type="button" id="useful-x" aria-label="Close">&times;</button>
+    </div>
+    <p class="note" id="useful-note"></p>
+    <ul class="partners" id="useful"></ul>
+    <p class="note fine">Booking links. We may earn a small commission, at no cost to you. They never change our prices.</p>
   </div>
 </dialog>
 

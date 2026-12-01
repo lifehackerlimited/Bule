@@ -145,7 +145,7 @@
   function renderPartners() {
     const list = ((typeof PARTNERS !== "undefined" && PARTNERS[state.city]) || []).slice();
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    $("partners-panel").hidden = $("partners-link").hidden = !list.length;
+    $("partners-link").hidden = !list.length;
     $("partners-note").textContent = `Local businesses in ${city().name} that recommend Bule. They never change our prices.`;
     $("partners").innerHTML = list.map(p => `
       <li><a class="partner" href="${esc(p.link)}" target="_blank" rel="sponsored noopener" data-name="${esc(p.name)}">
@@ -204,7 +204,6 @@
     // After a verdict: add it as what you paid, or share it
     $("after").hidden = !v;
     $("bought").textContent = q ? `I paid ${local(q)}` : "";
-    renderBook(it);
 
     // Add-what-you-paid button follows the keypad
     const paid = $("paid-btn");
@@ -224,7 +223,7 @@
   }
 
   // The list shows the first TOP items in items.csv until someone asks for the rest.
-  const TOP = 10;
+  const TOP = 5;
   let showAll = false;
   function renderList() {
     const cur = item().id, all = city().items;
@@ -560,25 +559,20 @@
     .replace(/\{city\}/g, encodeURIComponent(city().name)).replace(/\{country\}/g, encodeURIComponent(city().country));
   const affOk = (k) => AFF[k] && /^https:\/\//.test(AFF[k].url || "");
   const affLink = (k, label) => `<a class="link" href="${esc(affUrl(k))}" target="_blank" rel="sponsored noopener" data-aff="${k}">${esc(label)}</a>`;
-  const TOURS = /^(boat|fastboat|islands|snorkeltrip|safari|rinjani|halong|guide|temples|surflesson|longtail|felucca|dhow|trajinera|camel)$/;
   function renderUseful() {
     const keys = ["esim", "transfer", "tours"].filter(affOk);
-    $("useful-panel").hidden = $("useful-link").hidden = !keys.length;
+    $("useful-link").hidden = !keys.length && !mtpUrl;
     $("useful-note").textContent = `For your trip to ${city().name}.`;
     $("useful").innerHTML = keys.map(k => `
       <li><a class="partner" href="${esc(affUrl(k))}" target="_blank" rel="sponsored noopener" data-aff="${k}">
         <span class="nm">${esc(fill(AFF[k].title))}</span>
         <span class="line">${esc(fill(AFF[k].line))}</span>
-      </a></li>`).join("");
-  }
-  function renderBook(it) {
-    const book = $("book");
-    const k = it.id === "airport" ? "transfer" : TOURS.test(it.id) ? "tours" : "";
-    book.hidden = !(k && affOk(k));
-    if (book.hidden) return;
-    book.innerHTML = k === "transfer"
-      ? `Not landed yet? ${affLink("transfer", "Book a fixed-price transfer")} and skip the haggle.`
-      : `Or ${affLink("tours", `compare ${city().name} trips online`)} before you book.`;
+      </a></li>`).join("") +
+      (mtpUrl ? `
+      <li><a class="partner" href="${esc(mtpUrl)}" target="_blank" rel="noopener" data-mtp>
+        <span class="nm">Plan the trip with MrTravelPants</span>
+        <span class="line">Our trip planner, for everything before you go.</span>
+      </a></li>` : "");
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-aff]");
@@ -598,7 +592,6 @@
       (c.alerts && c.alerts.length ? `<h3>Watch out for</h3><ul>${c.alerts.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : "") +
       `<h3>What to say</h3><ul>${c.phrases.slice(0, 5).map(p => `<li><b lang="${c.lang}">${p.say}</b>: ${p.means}</li>`).join("")}</ul>` +
       `<h3>Good to know</h3><p>${esc(c.tip)}</p>` +
-      (mtpUrl ? `<p class="note">Still planning? <a class="link" href="${esc(mtpUrl)}" target="_blank" rel="noopener">MrTravelPants</a> helps you plan the trip.</p>` : "") +
       `<p class="note">Prices marked "Sample" haven't been checked yet. This page is saved on your phone, so it works with no signal.</p>`;
   }
   $("go-btn").addEventListener("click", () => {
@@ -618,8 +611,13 @@
 
   // ---------- MrTravelPants, the sister app ----------
   const mtpUrl = typeof MTP_URL === "string" && /^https:\/\//.test(MTP_URL) ? MTP_URL : "";
-  $("mtp").hidden = !mtpUrl;
-  if (mtpUrl) $("mtp-link").href = mtpUrl;
+  // Partners and Travel open from the footer.
+  for (const [btn, sheet, x] of [["partners-link", "partners-sheet", "partners-x"], ["useful-link", "useful-sheet", "useful-x"]]) {
+    const d = $(sheet);
+    $(btn).addEventListener("click", () => d.showModal());
+    $(x).addEventListener("click", () => d.close());
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  }
 
   // ---------- welcome, on the first visit ----------
   const welcome = $("welcome"), WELCOMED = "bule.welcomed.v1";

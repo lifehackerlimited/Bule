@@ -375,10 +375,7 @@ ol.how { margin-top: var(--s3); }
 .counter .panel.add h2 { font-size: 1.125rem; margin-bottom: var(--s2); }
 .counter .panel.add .note { font-size: 0.875rem; }
 
-/* Partners and Travel Resources, at the bottom above the footer */
-.extras { display: grid; gap: var(--s5); margin-top: var(--s7); }
-.extras .panel { scroll-margin-top: var(--s5); }
-@media (min-width: 900px) {
-  .extras { grid-column: 2; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--s6); margin-top: 0; }
-}
-.extras ul.partners + .note { margin-top: var(--s3); }
+
+/* Partners and Travel sheets, opened from the footer */
+.sheet ul.partners + .note.fine { margin-top: var(--s3); font-size: 0.8125rem; }
+.sheet .partner { background: var(--night); }

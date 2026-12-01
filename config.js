@@ -20,7 +20,7 @@ const AFFILIATES = {
   // Kiwitaxi calls the UAE "uae", and has no pages for Fiji, Nepal or Sri Lanka, so those go to its home page.
   transfer: { url: "https://tp.media/r?campaign_id=1&marker=790864&p=647&trs=586401&u=https%3A%2F%2Fkiwitaxi.com%2Fen%2F{country_slug}",
               fallback: "https://tp.media/r?campaign_id=1&marker=790864&p=647&trs=586401&u=https%3A%2F%2Fkiwitaxi.com",
-              slugs: { "united-arab-emirates": "uae", "fiji": "", "nepal": "", "sri-lanka": "" }, title: "Book an airport transfer in {city}", line: "A fixed price agreed before you fly, so nobody can haggle you up." },
+              slugs: { "united-arab-emirates": "uae", "fiji": "", "nepal": "", "sri-lanka": "" }, title: "Book an airport transfer in {city}", line: "Not landed yet? Book a fixed price before you fly and skip the haggle." },
   // GetYourGuide's own page for each city (its search link ignores the search). A new city needs its page added here,
   // like lombok: "lombok-l2412" from getyourguide.com/lombok-l2412/. Until then it goes to the GetYourGuide home page.
   tours:    { url: "https://www.getyourguide.com/{place}/?partner_id=K5S0IZY",

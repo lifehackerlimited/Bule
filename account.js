@@ -11,10 +11,32 @@
 
   // The same random ID app.js uses for shared prices. Made here because this file loads first.
   let device = localStorage.getItem(DEVICE);
+  const firstVisit = !device; // no ID yet, so this is the phone's first visit
   if (!device) {
     device = crypto.randomUUID ? crypto.randomUUID()
       : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
     localStorage.setItem(DEVICE, device);
+  }
+
+  // ---------- which social post brought a new phone here ----------
+  // Links in our posts carry utm_source, utm_medium and utm_campaign (a post ID like P167).
+  // On a phone's first visit those tags are kept, and never replaced later: the first post wins.
+  // Each one must be at most 40 letters, digits, dots, dashes or underscores; anything else is dropped.
+  // They're only campaign tags, never anything about the person.
+  const UTM = "bule.utm.v1", UTM_SENT = "bule.utm.sent", UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
+  const utmOk = (v) => typeof v === "string" && /^[A-Za-z0-9_.-]{1,40}$/.test(v);
+  const params = new URLSearchParams(location.search);
+  if (firstVisit && !localStorage.getItem(UTM)) {
+    const tags = {};
+    for (const k of UTM_KEYS) if (utmOk(params.get(k))) tags[k] = params.get(k);
+    if (Object.keys(tags).length) localStorage.setItem(UTM, JSON.stringify(tags));
+  }
+  // Tidy the address, so the tags aren't shared on or bookmarked. Anything else in it stays.
+  const utmParams = [...params.keys()].filter((k) => k.startsWith("utm_"));
+  if (utmParams.length) {
+    utmParams.forEach((k) => params.delete(k));
+    const q = params.toString();
+    history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash);
   }
 
   let session = null; // { access_token, refresh_token, expires_at, user: { id, email, name, provider } }
@@ -78,12 +100,30 @@
     clearTimeout(flushTimer); flushTimer = setTimeout(flush, 3000);
   }
 
+  // The tags go up once, alongside the phone's first usage counts, and never with the account.
+  // A phone that arrived without tags sends nothing extra.
+  async function sendTags() {
+    if (localStorage.getItem(UTM_SENT)) return;
+    let tags = {};
+    try { tags = JSON.parse(localStorage.getItem(UTM)) || {}; } catch {}
+    const body = { device_id: device };
+    for (const k of UTM_KEYS) if (utmOk(tags[k])) body[k] = tags[k];
+    if (Object.keys(body).length === 1) return;
+    const res = await fetch(`${base}/rest/v1/device_first_touch`, {
+      method: "POST", body: JSON.stringify(body),
+      headers: { apikey: SHARING.anonKey, Authorization: "Bearer " + SHARING.anonKey, "Content-Type": "application/json", Prefer: "return=minimal" },
+    });
+    // Same rule as the usage counts below: 404 means utm-first-visit.sql hasn't been run yet, so try again later.
+    if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 404)) localStorage.setItem(UTM_SENT, "yes");
+  }
+
   async function flush() {
     if (!ready || flushing || !queue.length || !navigator.onLine) return;
     flushing = true;
     try {
       let t = null;
       try { t = await token(); } catch { return; } // offline: try again later
+      await sendTags();
       const batch = queue.slice(0, 50);
       const send = (tok) => fetch(`${base}/rest/v1/usage_events`, {
         method: "POST", body: JSON.stringify(batch),
