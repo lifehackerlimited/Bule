@@ -315,3 +315,57 @@ label.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--fair); 
 .queue .err { display: block; color: var(--over); font-size: 0.875rem; margin-top: var(--s1); }
 .queue .acts { display: flex; gap: var(--s4); margin-top: var(--s2); }
 .photo-pick img { display: block; max-width: 8rem; max-height: 8rem; border-radius: 10px; margin-top: var(--s2); }
+
+/* ---------- After a verdict: "I paid this" and Share ---------- */
+.after { margin: var(--s4) 0 0; display: flex; gap: var(--s2); flex-wrap: wrap; }
+.after .chip {
+  font: 700 0.9375rem/1 var(--font); padding: 0.6rem 0.95rem; color: inherit;
+  background: rgba(0,0,0,.14); border-color: transparent;
+}
+.after .chip::after { display: none; }
+.after .chip:hover { background: rgba(0,0,0,.24); }
+.verdict[data-state="empty"] .after { display: none; }
+
+/* A booking link next to taxi and tour prices */
+.book { margin: 0; font-size: 0.9375rem; color: var(--muted); text-align: center; }
+
+/* Scout-checked prices */
+.source[data-live="checked"] { color: var(--paper); }
+.source[data-live="checked"]::before { background: var(--cheap); border-color: var(--cheap); }
+.row .how .ok { color: var(--cheap); }
+
+/* Watch out for */
+ul.alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+ul.alerts li {
+  background: var(--deep); border-radius: 14px; padding: var(--s3) var(--s4) var(--s3) 2.6rem; position: relative; font-size: 0.9375rem;
+}
+ul.alerts li::before {
+  content: "!"; position: absolute; left: var(--s4); top: var(--s3); width: 1.1rem; height: 1.1rem; border-radius: 50%;
+  background: var(--high); color: #2A1A00; font: 900 0.75rem/1.1rem var(--font); text-align: center;
+}
+
+/* Before you go */
+.panel.go .paid-btn { margin-top: 0; }
+#go-body h3 { font: 800 1.125rem/1.2 var(--font); margin: var(--s5) 0 var(--s2); }
+#go-body h3:first-child { margin-top: 0; }
+#go-body table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+#go-body td { padding: 0.35rem 0; border-bottom: 1px solid var(--rim); vertical-align: top; }
+#go-body td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-left: var(--s3); }
+#go-body td small { display: block; color: var(--muted); }
+#go-body ul { padding-left: 1.2rem; margin: 0; }
+#go-body li { margin-bottom: var(--s1); }
+
+/* Welcome */
+.lede { font: 800 1.25rem/1.3 var(--font); margin: 0 0 var(--s3); }
+ol.how { margin-top: var(--s3); }
+#welcome .chip { display: block; width: 100%; text-align: left; margin: 0 0 var(--s3); padding: 0.75rem 2rem 0.75rem 1rem; font-weight: 700; }
+
+/* MrTravelPants */
+.mtp { color: var(--muted); }
+
+@media print {
+  body > *:not(#go) { display: none !important; }
+  dialog#go { position: static; display: block; max-height: none; border: 0; background: #fff; color: #000; }
+  dialog#go .x, dialog#go .acc-links { display: none; }
+  #go-body td small, #go-body td { color: #000; border-color: #ccc; }
+}

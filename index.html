@@ -61,6 +61,10 @@
       <p class="word" id="word">How much?</p>
       <p class="advice" id="advice">Punch in the price they asked for.</p>
       <p class="move" id="move" hidden></p>
+      <p class="after" id="after" hidden>
+        <button class="chip" type="button" id="bought"></button>
+        <button class="chip" type="button" id="share">Share</button>
+      </p>
     </div>
 
     <div class="scale">
@@ -74,16 +78,29 @@
     </div>
 
     <div class="pad" id="pad" role="group" aria-label="Price keypad"></div>
+    <p class="book" id="book" hidden></p>
   </section>
 
   <div class="panels">
     <section class="panel" aria-labelledby="list-h">
       <h2 id="list-h">Usual prices</h2>
+      <p class="note" id="coverage" hidden></p>
       <ul class="prices" id="prices"></ul>
       <button class="link more" type="button" id="more-prices" aria-controls="prices" aria-expanded="false" hidden></button>
     </section>
 
     <div class="side">
+      <section class="panel go" aria-labelledby="go-h">
+        <h2 id="go-h"></h2>
+        <p class="note">The prices to know, what to watch out for and what to say, on one page. Saved on your phone, so it works with no signal.</p>
+        <button class="paid-btn" type="button" id="go-btn">Before you go</button>
+      </section>
+
+      <section class="panel" id="alerts-panel" aria-labelledby="alerts-h" hidden>
+        <h2 id="alerts-h">Watch out for</h2>
+        <ul class="alerts" id="alerts"></ul>
+      </section>
+
       <section class="panel" aria-labelledby="say-h">
         <h2 id="say-h">What to say</h2>
         <ul class="phrases" id="phrases"></ul>
@@ -95,6 +112,12 @@
         <h2 id="partners-h">Partners</h2>
         <p class="note">Local businesses that recommend Bule. They never change our prices.</p>
         <ul class="partners" id="partners"></ul>
+      </section>
+
+      <section class="panel" id="useful-panel" aria-labelledby="useful-h" hidden>
+        <h2 id="useful-h">Useful</h2>
+        <ul class="partners" id="useful"></ul>
+        <p class="note">Booking links. We may earn a small commission, at no cost to you. They never change our prices.</p>
       </section>
 
       <section class="panel" aria-labelledby="add-h">
@@ -120,7 +143,9 @@
         </select>
       </label>
     </p>
-    <p class="links"><button class="link" type="button" data-about>About Bule</button>
+    <p class="mtp" id="mtp" hidden>Planning the trip? <a class="link" id="mtp-link" target="_blank" rel="noopener">Try MrTravelPants</a>, our trip planner.</p>
+    <p class="links"><button class="link" type="button" data-welcome>How Bule works</button>
+      <button class="link" type="button" data-about>About Bule</button>
       <button class="link" type="button" data-privacy>Privacy</button>
       <a class="link" href="mailto:hello@bule.life?subject=Bule">Contact us</a>
       <a class="link" data-tip data-tip-link target="_blank" rel="noopener" hidden>Leave a tip</a></p>
@@ -235,6 +260,42 @@
         <button class="link" type="button" id="acc-delete">Delete my account</button>
       </p>
     </div>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="welcome" aria-labelledby="welcome-h">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <h2 id="welcome-h">Welcome to Bule</h2>
+      <button class="x" type="button" id="welcome-x" aria-label="Close">&times;</button>
+    </div>
+    <div class="prose">
+      <p class="lede">Know if you're paying the tourist price, before you pay.</p>
+      <p><b>Bule</b> (boo-lay) is Indonesian slang for a foreigner, usually the one paying double. This app helps you pay what locals pay.</p>
+      <ol class="steps how">
+        <li><b>Pick where you are</b> and what you're buying, like a taxi from the airport or a beer.</li>
+        <li><b>Type the price they asked.</b> In a second you'll see if it's fair, a bit high or way over.</li>
+        <li><b>Haggle with confidence.</b> Bule tells you what to offer, when to walk away, and what to say in the local language.</li>
+        <li><b>Add what you paid.</b> It helps the next traveller, and it's how the prices get better.</li>
+      </ol>
+      <p class="note">It's free, there's nothing to install, and it works with no signal. 26 places so far, from Lombok to Lisbon.</p>
+    </div>
+    <button class="chip" type="button" id="welcome-city"></button>
+    <button class="paid-btn" type="button" id="welcome-go">Start</button>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="go" aria-labelledby="go-sheet-h">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <h2 id="go-sheet-h"></h2>
+      <button class="x" type="button" id="go-x" aria-label="Close">&times;</button>
+    </div>
+    <div class="prose" id="go-body"></div>
+    <p class="acc-links">
+      <button class="link" type="button" id="go-share">Share this page</button>
+      <button class="link" type="button" id="go-print">Print it</button>
+    </p>
   </div>
 </dialog>
 

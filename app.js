@@ -11,6 +11,14 @@
   // ---------- state ----------
   let state = { city: "bangkok", home: "GBP", item: {} };
   try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+  // A shared link like bule.life/?city=lombok&item=scooter opens that city and item.
+  const params = new URLSearchParams(location.search);
+  const linked = params.get("city");
+  if (CITIES[linked]) {
+    state.city = linked;
+    const it = params.get("item");
+    if (it && CITIES[linked].items.some(i => i.id === it)) state.item[linked] = it;
+  }
   if (!CITIES[state.city]) state.city = "bangkok";
   if (!HOME[state.home]) state.home = "GBP";
   let reports = [];
@@ -109,7 +117,11 @@
     $("list-h").textContent = `Usual prices in ${c.name}`;
     renderPhrases();
     $("city-tip").textContent = c.tip;
+    $("go-h").textContent = `Going to ${c.name}?`;
+    $("alerts-panel").hidden = !(c.alerts && c.alerts.length);
+    $("alerts").innerHTML = (c.alerts || []).map(a => `<li>${esc(a)}</li>`).join("");
     renderPartners();
+    renderUseful();
     renderPad();
     renderList();
     renderCheck();
@@ -170,7 +182,7 @@
     $("scale-key").textContent = `Usually ${range(it)}` + (sameMoney() ? "." : `, about ${home(it.low)} to ${home(it.high)}.`) +
       (my.length ? ` You've paid ${my.map(num).join(", ")}.` : "");
     $("source").textContent = source(it);
-    $("source").dataset.live = it.live ? "yes" : "no";
+    $("source").dataset.live = it.live ? "yes" : it.checked ? "checked" : "no";
 
     // Verdict
     const verdict = $("verdict"), needle = $("needle"), move = $("move");
@@ -189,17 +201,24 @@
     lastVerdict = next;
     trackCheck(it, v && v.state);
 
+    // After a verdict: add it as what you paid, or share it
+    $("after").hidden = !v;
+    $("bought").textContent = q ? `I paid ${local(q)}` : "";
+    renderBook(it);
+
     // Add-what-you-paid button follows the keypad
     const paid = $("paid-btn");
     paid.disabled = !q;
     paid.textContent = q ? `Add ${local(q)} as what I paid` : "Type a price first";
   }
 
+  const monthYear = (d) => { const t = new Date(d); return isNaN(t) ? d : t.toLocaleDateString("en-GB", { month: "long", year: "numeric" }); };
   function source(it) {
     if (it.live) {
       const when = new Date(it.last).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
       return `Based on ${it.shared} traveller prices, latest ${when}.`;
     }
+    if (it.checked) return `Checked by a local scout, ${monthYear(it.checked)}.` + (it.shared ? ` ${it.shared} traveller ${it.shared === 1 ? "price" : "prices"} added too.` : "");
     if (sharing && it.shared) return `Sample price. ${it.shared} of ${MIN_PRICES} traveller prices needed to replace it.`;
     return "Sample price, not yet checked.";
   }
@@ -213,7 +232,7 @@
       <li><button class="row" type="button" data-id="${it.id}" aria-current="${it.id === cur}">
         <span class="nm">${it.name}</span>
         <span class="rng">${num(it.low)} to ${num(it.high)}</span>
-        <span class="how ${it.haggle ? "haggle" : ""}">${it.haggle ? "Haggle" : "Usually fixed"}${it.live ? `, ${it.shared} prices` : ""}</span>
+        <span class="how ${it.haggle ? "haggle" : ""}">${it.haggle ? "Haggle" : "Usually fixed"}${it.live ? `, ${it.shared} prices` : ""}${it.checked ? `, <span class="ok">checked</span>` : ""}</span>
         <span class="hm">${sameMoney() ? "" : `${home(it.low)} to ${home(it.high)}`}</span>
       </button></li>`).join("");
     const more = $("more-prices");
@@ -221,6 +240,10 @@
     more.setAttribute("aria-expanded", showAll);
     more.textContent = showAll ? `Show the top ${TOP} only` : `Show all ${all.length} prices`;
     $("clear").hidden = !reports.some(r => r.city === state.city);
+    // Only shown once a scout has checked something here, so it reads as progress rather than a gap.
+    const checkedN = all.filter(i => i.checked).length;
+    $("coverage").hidden = !checkedN;
+    $("coverage").textContent = `${checkedN} of ${all.length} prices checked by local scouts.`;
   }
 
   function selectItem(id) {
@@ -359,7 +382,9 @@
     save(); renderList(); renderCheck();
     $("add-msg").textContent = sharing && !plausible
       ? "That's far from the usual range, so it's saved on this phone but not shared. Check for a missing or extra zero." : "";
-    toast(`Price added: ${local(p)} for ${it.name.toLowerCase()}`);
+    const n = reports.length;
+    toast(n === 1 ? `Thanks! Your first price is in. It helps every traveller who checks this price in ${city().name}.`
+      : `Thanks! That's ${n} prices you've added. Each one makes Bule more accurate for the next traveller.`, 4000);
     track("price_added", { city_id: state.city, item_id: it.id });
     flush();
   });
@@ -473,6 +498,141 @@
     finally { if (btn) btn.disabled = false; }
   });
 
+  // ---------- "I paid this" ----------
+  $("bought").addEventListener("click", () => $("add").requestSubmit());
+
+  // ---------- share a verdict ----------
+  const shareUrl = (it) => `https://bule.life/?city=${state.city}&item=${it.id}`;
+  // A picture of the verdict for stories and chats: the colours match the verdict on screen.
+  function verdictCard(it, q, v) {
+    const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+    const col = (n) => css.getPropertyValue(n).trim();
+    const bg = { fair: col("--fair"), high: col("--high"), over: col("--over"), cheap: col("--cheap") }[v.state] || col("--deep");
+    const ink = { fair: "#062114", high: "#2A1A00", over: "#250500", cheap: "#071631" }[v.state] || col("--paper");
+    const font = (w, px) => `${w} ${px}px Recursive, "Avenir Next", system-ui, sans-serif`;
+    g.fillStyle = col("--night"); g.fillRect(0, 0, W, H);
+    g.fillStyle = col("--paper"); g.font = font(900, 64); g.fillText("Bule", 80, 140);
+    g.fillStyle = col("--muted"); g.font = font(500, 40); g.fillText(`${it.name} in ${city().name}`, 80, 260);
+    g.fillStyle = col("--paper"); g.font = font(800, 120); g.fillText(`${num(q)} ${city().unit}`, 80, 400);
+    g.fillStyle = bg; g.beginPath(); g.roundRect(60, 470, W - 120, 520, 48); g.fill();
+    g.fillStyle = ink; g.font = font(1000, 150); g.fillText(v.word, 120, 680);
+    g.font = font(600, 46);
+    const words = `Usually ${range(it)}.`.split(" "); let line = "", y = 800;
+    for (const w of words) { if (g.measureText(line + w).width > W - 240) { g.fillText(line, 120, y); line = ""; y += 62; } line += w + " "; }
+    g.fillText(line, 120, y);
+    g.fillStyle = col("--paper"); g.font = font(700, 52); g.fillText("Check your price before you pay", 80, 1150);
+    g.fillStyle = col("--fair"); g.font = font(800, 52); g.fillText("bule.life", 80, 1230);
+    return new Promise(r => cv.toBlob(r, "image/png"));
+  }
+  $("share").addEventListener("click", async () => {
+    const it = item(), q = Number(digits), v = q && judge(it, q);
+    if (!v) return;
+    const text = `Quoted ${local(q)} for ${it.name.charAt(0).toLowerCase() + it.name.slice(1)} in ${city().name}. Bule says: ${v.word} (usually ${range(it)})`;
+    const url = shareUrl(it);
+    if (typeof gtag === "function") gtag("event", "share", { method: "verdict", city_id: state.city, item_id: it.id, verdict: v.state });
+    try {
+      if (navigator.share) {
+        let files = [];
+        try { const blob = await verdictCard(it, q, v); if (blob) files = [new File([blob], "bule.png", { type: "image/png" })]; } catch {}
+        const data = files.length && navigator.canShare && navigator.canShare({ files }) ? { text: `${text} ${url}`, files } : { text, url };
+        await navigator.share(data);
+      } else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        toast("Copied. Paste it into a chat or a post.");
+      }
+    } catch (e) { if (e && e.name !== "AbortError") toast("Couldn't share that. Try again."); }
+  });
+
+  // ---------- booking links (see AFFILIATES in config.js) ----------
+  const AFF = typeof AFFILIATES === "object" ? AFFILIATES : {};
+  const fill = (s) => String(s || "").replace(/\{city\}/g, city().name).replace(/\{country\}/g, city().country);
+  // {country_slug} is the country as a web address part, like "sri-lanka", for pages such as airalo.com/sri-lanka-esim.
+  const slug = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  // An affiliate's own name for a country can differ ("uae"), and "" means it has no page there, so its fallback is used.
+  function affUrl(k) {
+    const a = AFF[k], own = a.slugs && slug(city().country) in a.slugs ? a.slugs[slug(city().country)] : slug(city().country);
+    // {place} is the affiliate's own page for the city, from its "places" list. A city that isn't listed uses the fallback.
+    if (/\{place\}/.test(a.url)) { const pl = a.places && a.places[state.city]; return pl ? fillUrl(a.url.replace(/\{place\}/g, pl), own) : (a.fallback || ""); }
+    return own === "" && a.fallback ? a.fallback : fillUrl(a.url, own);
+  }
+  const fillUrl = (s, cs) => String(s || "").replace(/\{country_slug\}/g, cs || slug(city().country))
+    .replace(/\{city\}/g, encodeURIComponent(city().name)).replace(/\{country\}/g, encodeURIComponent(city().country));
+  const affOk = (k) => AFF[k] && /^https:\/\//.test(AFF[k].url || "");
+  const affLink = (k, label) => `<a class="link" href="${esc(affUrl(k))}" target="_blank" rel="sponsored noopener" data-aff="${k}">${esc(label)}</a>`;
+  const TOURS = /^(boat|fastboat|islands|snorkeltrip|safari|rinjani|halong|guide|temples|surflesson|longtail|felucca|dhow|trajinera|camel)$/;
+  function renderUseful() {
+    const keys = ["esim", "transfer", "tours"].filter(affOk);
+    $("useful-panel").hidden = !keys.length;
+    $("useful-h").textContent = `Useful in ${city().name}`;
+    $("useful").innerHTML = keys.map(k => `
+      <li><a class="partner" href="${esc(affUrl(k))}" target="_blank" rel="sponsored noopener" data-aff="${k}">
+        <span class="nm">${esc(fill(AFF[k].title))}</span>
+        <span class="line">${esc(fill(AFF[k].line))}</span>
+      </a></li>`).join("");
+  }
+  function renderBook(it) {
+    const book = $("book");
+    const k = it.id === "airport" ? "transfer" : TOURS.test(it.id) ? "tours" : "";
+    book.hidden = !(k && affOk(k));
+    if (book.hidden) return;
+    book.innerHTML = k === "transfer"
+      ? `Not landed yet? ${affLink("transfer", "Book a fixed-price transfer")} and skip the haggle.`
+      : `Or ${affLink("tours", `compare ${city().name} trips online`)} before you book.`;
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-aff]");
+    if (a && typeof gtag === "function") gtag("event", "affiliate_click", { link: a.dataset.aff, city_id: state.city });
+  });
+
+  // ---------- before you go ----------
+  const go = $("go");
+  function renderGo() {
+    const c = city();
+    $("go-sheet-h").textContent = `Before you go: ${c.name}`;
+    const top = c.items.slice(0, 10).map(withStats);
+    const money = (it) => sameMoney() ? "" : `<small>${home(it.low)} to ${home(it.high)}</small>`;
+    $("go-body").innerHTML =
+      `<h3>10 prices to know</h3><table>${top.map(it => `<tr><td>${esc(it.name)}<small>${it.haggle ? "Haggle" : "Usually fixed"}</small></td>` +
+        `<td class="n">${num(it.low)} to ${num(it.high)} ${esc(c.unit)}${money(it)}</td></tr>`).join("")}</table>` +
+      (c.alerts && c.alerts.length ? `<h3>Watch out for</h3><ul>${c.alerts.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : "") +
+      `<h3>What to say</h3><ul>${c.phrases.slice(0, 5).map(p => `<li><b lang="${c.lang}">${p.say}</b>: ${p.means}</li>`).join("")}</ul>` +
+      `<h3>Good to know</h3><p>${esc(c.tip)}</p>` +
+      (mtpUrl ? `<p class="note">Still planning? <a class="link" href="${esc(mtpUrl)}" target="_blank" rel="noopener">MrTravelPants</a> helps you plan the trip.</p>` : "") +
+      `<p class="note">Prices marked "Sample" haven't been checked yet. This page is saved on your phone, so it works with no signal.</p>`;
+  }
+  $("go-btn").addEventListener("click", () => {
+    renderGo(); go.showModal();
+    if (typeof gtag === "function") gtag("event", "before_you_go", { city_id: state.city });
+  });
+  $("go-x").addEventListener("click", () => go.close());
+  go.addEventListener("click", (e) => { if (e.target === go) go.close(); });
+  $("go-print").addEventListener("click", () => print());
+  $("go-share").addEventListener("click", async () => {
+    const url = `https://bule.life/?city=${state.city}`, text = `Prices to know before you go to ${city().name}`;
+    try {
+      if (navigator.share) await navigator.share({ text, url });
+      else { await navigator.clipboard.writeText(`${text}: ${url}`); toast("Link copied."); }
+    } catch {}
+  });
+
+  // ---------- MrTravelPants, the sister app ----------
+  const mtpUrl = typeof MTP_URL === "string" && /^https:\/\//.test(MTP_URL) ? MTP_URL : "";
+  $("mtp").hidden = !mtpUrl;
+  if (mtpUrl) $("mtp-link").href = mtpUrl;
+
+  // ---------- welcome, on the first visit ----------
+  const welcome = $("welcome"), WELCOMED = "bule.welcomed.v1";
+  const welcomeCity = () => { $("welcome-city").textContent = `Where are you going? ${city().name}`; };
+  function openWelcome() { welcomeCity(); welcome.showModal(); $("welcome-go").focus(); }
+  $("welcome-city").addEventListener("click", (e) => openPicker("city", e.currentTarget));
+  picker.addEventListener("close", welcomeCity);
+  const closeWelcome = () => { try { localStorage.setItem(WELCOMED, "yes"); } catch {} welcome.close(); };
+  $("welcome-go").addEventListener("click", closeWelcome);
+  $("welcome-x").addEventListener("click", closeWelcome);
+  welcome.addEventListener("cancel", () => { try { localStorage.setItem(WELCOMED, "yes"); } catch {} });
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-welcome]")) openWelcome(); });
+
   // ---------- about, and the tip links (see TIP_URL in config.js) ----------
   const tipUrl = typeof TIP_URL === "string" && /^https:\/\//.test(TIP_URL) ? TIP_URL : "";
   document.querySelectorAll("[data-tip]").forEach(el => { el.hidden = !tipUrl; });
@@ -486,9 +646,9 @@
   about.addEventListener("click", (e) => { if (e.target === about) about.close(); });
 
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ms = 2400) {
     const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
   }
 
   // ---------- offline and install ----------
@@ -545,6 +705,8 @@
     : "Your prices show as marks on the scale. They stay on this phone.";
 
   renderCity();
+  let seen = "yes"; try { seen = localStorage.getItem(WELCOMED); } catch {}
+  if (!seen && !linked && !standalone) openWelcome();
   // "home" tells you whether it was opened from the home screen or in the browser.
   track("open", { city_id: state.city, detail: standalone ? "home" : "browser" });
   flush();

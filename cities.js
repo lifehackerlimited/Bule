@@ -27,6 +27,7 @@ const CITIES = {
       { say: "Shukran", means: "Thank you" },
     ],
     tip: "Uber and Careem work well and save you haggling over taxi fares. Buy entry tickets only at the official window.",
+    alerts: ["Men near the Pyramids who say an area is closed and offer another way in. Use the official gate.", "Camel and horse rides where the price goes up halfway. Agree the full price, and the currency, before you get on.", "'Free' gifts or photos at sights that turn into a demand for money."],
     items: [
       { id: "airport", name: "Ride from the airport to Downtown", unit: "Uber or Careem", low: 250, high: 400, haggle: false, tip: "Book a ride in the app. Ignore drivers who approach you inside the terminal." },
       { id: "ride", name: "Short ride", unit: "Uber or Careem, about 3 km", low: 50, high: 100, haggle: false },
@@ -60,6 +61,7 @@ const CITIES = {
       { say: "Enkosi", means: "Thank you, in isiXhosa" },
     ],
     tip: "Use Uber or Bolt rather than street taxis. Tipping 10 to 15% in restaurants is normal.",
+    alerts: ["People who 'help' you at an ATM. Never accept help, and cover the keypad.", "Car guards who ask for a lot. A small tip is normal; you don't have to pay more.", "Walking alone after dark in quiet areas. Use a ride app at night."],
     items: [
       { id: "airport", name: "Uber from the airport to the city centre", unit: "About 25 minutes", low: 250, high: 400, haggle: false, tip: "Ride-hailing pick-up points are signposted in arrivals." },
       { id: "uber", name: "Short Uber ride", unit: "Trip of 3 to 5 km", low: 50, high: 90, haggle: false },
@@ -93,6 +95,7 @@ const CITIES = {
       { say: "Ma 'andish sarf", means: "I don't have change" },
     ],
     tip: "Haggling in the souk is expected and friendly. Walking away politely is often how you get the best price.",
+    alerts: ["Locals who say the square or a street is closed and offer to guide you. It isn't; keep walking.", "Henna artists who start on your hand before you agree. Pull away and say no clearly.", "Snake charmers and monkey handlers who ask for money after you take a photo. Agree a price first or don't take one."],
     items: [
       { id: "airport", name: "Taxi from the airport to the medina", unit: "Fixed fare, daytime", low: 100, high: 150, haggle: true, tip: "Agree the fare before you get in. Prices go up at night." },
       { id: "petit", name: "Petit taxi ride", unit: "Short trip inside the city", low: 15, high: 30, haggle: true, tip: "Ask for the meter. If the driver refuses, agree a price first or wave down another taxi." },
@@ -126,6 +129,7 @@ const CITIES = {
       { say: "Una chenji?", means: "Do you have change?" },
     ],
     tip: "Use Uber or Bolt for rides. Almost everyone takes M-Pesa mobile money, even small stalls.",
+    alerts: ["Unofficial taxis at the airport. Use a ride-hailing app or an official taxi desk.", "Strangers with a sad story who ask for money for a bus fare or school fees.", "Phone snatching from car windows in traffic. Keep phones out of sight in the back seat."],
     items: [
       { id: "airport", name: "Ride from the airport (JKIA) to Westlands", unit: "Uber or Bolt", low: 1500, high: 2500, haggle: false, tip: "Book in the app. Traffic can double the time at rush hour." },
       { id: "boda", name: "Motorbike taxi (boda boda)", unit: "Short trip, 2 to 3 km", low: 100, high: 200, haggle: true, tip: "Agree the price before you get on, and ask for a helmet." },
@@ -158,6 +162,7 @@ const CITIES = {
       { say: "Una chenji?", means: "Do you have change?" },
     ],
     tip: "Many prices are quoted in US dollars. Paying in shillings is often cheaper, so ask for the price in shillings.",
+    alerts: ["Beach boys selling tours and spice trips at high prices. Book through your hotel or a known agency.", "Ferry touts at the Dar es Salaam port. Buy tickets only at the official ferry office.", "Prices quoted in dollars. Ask for the price in shillings too, and compare."],
     items: [
       { id: "airport", name: "Taxi from the airport to Stone Town", unit: "About 20 minutes", low: 25000, high: 40000, haggle: true, tip: "Agree the fare before you get in, and say which currency you'll pay in." },
       { id: "dala", name: "Dala dala", unit: "Shared minibus, short trip", low: 1000, high: 2000, haggle: false },
@@ -194,6 +199,7 @@ const CITIES = {
       { say: "La cuenta, por favor", means: "The bill, please" },
     ],
     tip: "Street sellers in the old town start high for tourists. A friendly 'no, gracias' and walking on usually brings the price down.",
+    alerts: ["Street sellers who put a hat on your head or a bracelet on your wrist, then ask for money.", "Boat trips to the islands sold on the street. Book with an agency that has an office.", "Fruit sellers in photos who charge for the picture. Agree first."],
     items: [
       { id: "airport", name: "Taxi from the airport to the old town", unit: "About 15 minutes", low: 15000, high: 25000, haggle: false, tip: "Fares are set by zone. Ask to see the rate card." },
       { id: "taxi", name: "Taxi ride", unit: "Short trip inside the city", low: 9000, high: 15000, haggle: true, tip: "Taxis don't have meters. Agree the price before you get in." },
@@ -228,6 +234,7 @@ const CITIES = {
       { say: "Sulpayki", means: "Thank you, in Quechua" },
     ],
     tip: "Keep small notes. Many stalls and taxis can't change a 100 sol note.",
+    alerts: ["Women and children with baby llamas who charge for photos. Agree the price before you take one.", "Tours sold on the street with a different itinerary from what you're promised. Book with an agency that has an office.", "Altitude sickness. Take it easy on day one; it isn't a scam, but it catches everyone."],
     items: [
       { id: "airport", name: "Taxi from the airport to the Plaza de Armas", unit: "Official taxi", low: 15, high: 30, haggle: true, tip: "Taxis here don't use meters. Agree the fare before you get in." },
       { id: "taxi", name: "Taxi inside the city", unit: "Short trip", low: 7, high: 12, haggle: true },
@@ -261,6 +268,7 @@ const CITIES = {
       { say: "Gracias", means: "Thank you" },
     ],
     tip: "Haggling is normal at craft markets, but not for food, shops or restaurants.",
+    alerts: ["Taxis hailed on the street. Use an app or an official sitio taxi rank.", "Restaurants that add a tip to the bill and expect another one. Check the bill for 'propina'.", "Card skimming at street ATMs. Use machines inside banks or shopping centres."],
     items: [
       { id: "airport", name: "Taxi from the airport to Roma or Condesa", unit: "Prepaid, from an official booth", low: 250, high: 350, haggle: false, tip: "Pay at an authorised taxi booth inside the terminal, never to a driver outside." },
       { id: "ride", name: "Short ride", unit: "Uber or DiDi, about 3 km", low: 60, high: 110, haggle: false },
@@ -293,6 +301,7 @@ const CITIES = {
       { say: "A conta, por favor", means: "The bill, please" },
     ],
     tip: "Use Uber or 99 for rides. On the beach, ask the price before you accept anything, even a chair or an umbrella.",
+    alerts: ["Phone and bag snatching on the beach and in crowds. Bring only what you need.", "Kiosk prices on the beach that change when you pay. Ask the price before you order.", "Unlicensed taxis at the airport. Use an app or the official taxi counter."],
     items: [
       { id: "airport", name: "Ride from the airport (GIG) to Copacabana", unit: "Uber or 99", low: 70, high: 120, haggle: false },
       { id: "ride", name: "Short ride", unit: "Uber or 99, about 3 km", low: 15, high: 30, haggle: false },
@@ -326,6 +335,7 @@ const CITIES = {
       { say: "Suksma", means: "Thank you, in Balinese" },
     ],
     tip: "Use Grab or Gojek where you can. Some areas ban app pick-ups, so look for signs before you book.",
+    alerts: ["Money changers with a 'better rate' who short-change you. Use an authorised changer or a bank ATM.", "Taxi drivers who refuse the meter in tourist areas. Use Grab or Gojek, or a Bluebird taxi.", "Scooter rentals that blame you for old damage. Photograph the bike before you ride off."],
     items: [
       { id: "airport", name: "Taxi from the airport to Seminyak", unit: "From the official counter", low: 200000, high: 300000, haggle: false, tip: "Pay at the official taxi counter in arrivals, or walk to the app pick-up point." },
       { id: "scooter", name: "Scooter rental", unit: "One day", low: 70000, high: 100000, haggle: true, tip: "Cheaper by the week. Take photos of any scratches before you ride off." },
@@ -359,6 +369,7 @@ const CITIES = {
       { say: "Mai pen rai", means: "No problem, never mind" },
     ],
     tip: "Smile and keep it light. Raising your voice ends a negotiation in Thailand.",
+    alerts: ["Tuk-tuk drivers who say the Grand Palace is closed and offer a cheap tour. It's a trip to gem and suit shops.", "Taxis that won't use the meter. Say 'meter' or get out and take the next one, or use Grab.", "Jet-ski rentals in beach towns that claim damage. Photograph everything first."],
     items: [
       { id: "airport", name: "Taxi from the airport (BKK) to Sukhumvit", unit: "Metered, with tolls and the airport fee", low: 350, high: 500, haggle: false, tip: "Use the official taxi queue and ask for the meter. The 50 baht airport fee and tolls are extra and normal." },
       { id: "tuktuk", name: "Tuk-tuk ride", unit: "Short trip, 2 to 3 km", low: 80, high: 150, haggle: true, tip: "Agree the price before you get in. Turn down any offer of a cheap tour with 'a quick stop' at a shop." },
@@ -394,6 +405,7 @@ const CITIES = {
       { say: "Xièxie", means: "Thank you" },
     ],
     tip: "Set up Alipay or WeChat Pay before you go. Many places prefer mobile payment to cash.",
+    alerts: ["Students who invite you to an 'art show' or a tea ceremony with a huge bill. Say no.", "Unlicensed taxis at the airport. Use the official taxi queue or Didi.", "Fake notes in your change. Check 100-yuan notes, or pay by app."],
     items: [
       { id: "airport", name: "Taxi from Capital Airport to the centre", unit: "Metered, with tolls", low: 100, high: 150, haggle: false, tip: "Use the official taxi queue. Ignore drivers who come up to you inside." },
       { id: "taxi", name: "Taxi or DiDi ride", unit: "Short trip, about 3 km", low: 13, high: 20, haggle: false },
@@ -427,6 +439,7 @@ const CITIES = {
       { say: "Sthuthiyi", means: "Thank you" },
     ],
     tip: "Use PickMe or Uber to check a fair tuk-tuk price, even if you then wave one down.",
+    alerts: ["Tuk-tuks without a meter. Use PickMe or Uber, or agree the price first.", "Strangers who say a temple or sight is closed today and offer to show you a festival or a gem shop.", "'Elephant festival' stories. It's a trip to a shop."],
     items: [
       { id: "airport", name: "Car from the airport to Colombo", unit: "PickMe, Uber or a taxi, about 45 minutes", low: 4000, high: 7000, haggle: false },
       { id: "tuktuk", name: "Tuk-tuk ride", unit: "Short trip, 2 to 3 km", low: 300, high: 500, haggle: true, tip: "Ask for the meter, or check the price on the PickMe app first." },
@@ -460,6 +473,7 @@ const CITIES = {
       { say: "Khulle paise hain?", means: "Do you have change?" },
     ],
     tip: "Use the prepaid taxi booth or Uber and Ola to avoid haggling. Ignore anyone who says your hotel has closed or the ticket office has moved.",
+    alerts: ["Drivers or 'officials' who say your hotel has closed or burnt down and take you elsewhere.", "Men at New Delhi station who say you need a special tourist ticket office. Buy at the real counters or online.", "Auto-rickshaws without a meter. Agree the fare first, or use an app."],
     items: [
       { id: "airport", name: "Taxi from the airport to Connaught Place", unit: "From the prepaid booth", low: 400, high: 650, haggle: false, tip: "Pay at the prepaid booth inside arrivals and give the driver the slip." },
       { id: "auto", name: "Auto-rickshaw ride", unit: "Short trip, 2 to 3 km", low: 50, high: 100, haggle: true, tip: "Ask for the meter first. If they refuse, agree the price before you get in, or book one in the Uber app." },
@@ -493,6 +507,7 @@ const CITIES = {
       { say: "Shukran", means: "Thank you" },
     ],
     tip: "Taxis are metered and honest. Haggling is expected in the souks, but not in malls.",
+    alerts: ["Desert safaris vary a lot in quality and price. Book with a well-reviewed company.", "Gold and electronics sold as 'genuine' in markets. Buy from shops that give a receipt.", "Fines for small things, like eating on the metro. Read the signs."],
     items: [
       { id: "airport", name: "Taxi from the airport to Downtown", unit: "Metered, about 20 minutes", low: 50, high: 80, haggle: false, tip: "Airport taxis start with a higher fixed fee. That's normal." },
       { id: "abra", name: "Abra across the Creek", unit: "Traditional boat, one way", low: 1, high: 2, haggle: false },
@@ -527,6 +542,7 @@ const CITIES = {
       { say: "Có tiền lẻ không?", means: "Do you have change?" },
     ],
     tip: "Notes look alike. Check you're handing over 10,000 and not 100,000.",
+    alerts: ["Shoe-shiners and fruit sellers who hand you something and then ask for money. Say no and keep walking.", "Taxis with fast meters. Use Grab, or a Mai Linh or G7 taxi.", "Confusing notes: 10,000 and 100,000 dong look alike. Count your change."],
     items: [
       { id: "airport", name: "Car from the airport to the Old Quarter", unit: "Grab or metered taxi", low: 250000, high: 350000, haggle: false, tip: "Book a Grab car, or use a taxi from the official rank. Don't take offers in the arrivals hall." },
       { id: "xeom", name: "Motorbike taxi (xe ôm)", unit: "Short trip, 2 to 3 km", low: 20000, high: 40000, haggle: true, tip: "Grab Bike shows the price before you ride. Use it to see what's fair." },
@@ -561,6 +577,7 @@ const CITIES = {
       { say: "Khudra chha?", means: "Do you have change?" },
     ],
     tip: "Bargain in Thamel shops, but not in restaurants. Keep small notes, because change for 1,000 rupees can be hard to find.",
+    alerts: ["'Holy men' who give you a blessing or a tika and then ask for a big donation.", "Trekking agencies with no licence. Book through a registered agency.", "Taxis without a meter. Agree the fare before you get in."],
     items: [
       { id: "airport", name: "Taxi from the airport to Thamel", unit: "From the taxi counter", low: 700, high: 1000, haggle: false },
       { id: "taxi", name: "Taxi across town", unit: "Short trip, 3 to 4 km", low: 300, high: 500, haggle: true, tip: "Meters are rarely used. Agree the fare before you get in." },
@@ -595,6 +612,7 @@ const CITIES = {
       { say: "Terima kasih", means: "Thank you" },
     ],
     tip: "Food at hawker stalls and mamak restaurants is cheap and has fixed prices. Haggling is only normal at markets like Petaling Street.",
+    alerts: ["Taxis that won't use the meter. Use Grab.", "Bag snatching from passing motorbikes. Carry your bag on the side away from the road.", "Friendly strangers who invite you to a card game. It's a gambling scam."],
     items: [
       { id: "airport", name: "Grab from KLIA to the city centre", unit: "About an hour", low: 65, high: 100, haggle: false, tip: "The KLIA Ekspres train is faster when traffic is bad." },
       { id: "grab", name: "Short Grab ride", unit: "Trip of 2 to 3 km", low: 6, high: 12, haggle: false },
@@ -629,6 +647,7 @@ const CITIES = {
       { say: "Tampi asih", means: "Thank you, in Sasak" },
     ],
     tip: "Many places are cash only, especially on the Gili islands. Carry small notes.",
+    alerts: ["Touts at Lombok airport and Bangsal harbour who sell overpriced transfers. Use the official counters or a ride app.", "Unofficial 'guides' at the Gili boats who charge for help you don't need. Buy tickets at the ticket office.", "Scooter rentals that blame you for old damage. Photograph the bike before you ride off."],
     items: [
       { id: "airport", name: "Taxi from the airport to Kuta", unit: "Official taxi or Grab, about 30 minutes", low: 150000, high: 250000, haggle: false, tip: "Use the official taxi counter in arrivals, or book a Grab." },
       { id: "scooter", name: "Scooter rental", unit: "One day", low: 60000, high: 90000, haggle: true, tip: "Cheaper by the week. Take photos of any scratches before you ride off." },
@@ -668,6 +687,7 @@ const CITIES = {
       { say: "Salamat po", means: "Thank you" },
     ],
     tip: "Add 'po' to be polite. Use Grab instead of taxis that won't use the meter.",
+    alerts: ["Taxis at the airport that won't use the meter. Use the yellow airport taxis or Grab.", "Strangers who say they're from your hotel or know your family. It's a set-up.", "Fake police who ask to check your money. Ask for ID, and go to a police station."],
     items: [
       { id: "airport", name: "Grab from the airport to Makati", unit: "About 30 to 60 minutes", low: 250, high: 450, haggle: false },
       { id: "jeepney", name: "Jeepney ride", unit: "Short trip", low: 13, high: 20, haggle: false, tip: "Pass your fare forward to the driver and say where you're going." },
@@ -702,6 +722,7 @@ const CITIES = {
       { say: "Sok sabay te?", means: "How are you?" },
     ],
     tip: "Prices are in US dollars. Change under a dollar comes in riel, at about 4,000 riel to the dollar.",
+    alerts: ["Children selling books or asking for milk money. Buying keeps them out of school; give to a known charity instead.", "Fake 'orphanage' visits. Avoid them.", "Temple passes sold anywhere but the official ticket centre. Buy only there."],
     items: [
       { id: "airport", name: "Taxi from the airport (SAI) to town", unit: "About 50 km, official taxi", low: 30, high: 35, haggle: false, tip: "The new airport is an hour from town. The airport shuttle bus is much cheaper." },
       { id: "temples", name: "Tuk-tuk for a day at Angkor", unit: "Small circuit, sunrise extra", low: 15, high: 20, haggle: true, tip: "Agree the route, the start time and the price for the whole day before you set off." },
@@ -736,6 +757,7 @@ const CITIES = {
       { say: "Yiá sas", means: "Hello" },
     ],
     tip: "Prices are fixed almost everywhere. Service is rarely added, so round up the bill in tavernas.",
+    alerts: ["Bar staff who invite you in for one drink, then bring a huge bill. Pick your own bar.", "Pickpockets on the metro to and from Piraeus and the airport.", "Taxis from the airport that add extras. The day fare to the centre is fixed; check it before you go."],
     items: [
       { id: "airport", name: "Taxi from the airport to the centre", unit: "Fixed fare", low: 40, high: 55, haggle: false, tip: "There's a fixed fare by day and a higher one at night." },
       { id: "taxi", name: "Taxi ride", unit: "Short trip in the centre", low: 5, high: 10, haggle: false, tip: "Check the meter is running." },
@@ -770,6 +792,7 @@ const CITIES = {
       { say: "Teşekkür ederim", means: "Thank you" },
     ],
     tip: "Haggling is expected in the Grand Bazaar, but not in shops with price tags. Prices rise fast here, so these go out of date quickly.",
+    alerts: ["A friendly stranger who suggests a bar, where the bill is huge. Pick your own bar.", "Shoe-shiners who drop a brush for you to pick up, then shine your shoes and ask for money.", "Taxis that take the long way. Use BiTaksi, or ask for the meter."],
     items: [
       { id: "airport", name: "Taxi from the airport (IST) to Sultanahmet", unit: "Metered, with tolls", low: 1000, high: 1500, haggle: false, tip: "Check the meter is on when you set off. The Havaist bus is much cheaper." },
       { id: "taxi", name: "Short taxi ride", unit: "Metered, about 3 km", low: 150, high: 250, haggle: false, tip: "Use the BiTaksi app, or ask for the meter. Refuse a flat fare." },
@@ -804,6 +827,7 @@ const CITIES = {
       { say: "Obrigado", means: "Thank you (obrigada if you're a woman)" },
     ],
     tip: "Bread, olives and cheese put on your table aren't free. Send them back if you don't want to pay for them.",
+    alerts: ["Men in Baixa offering 'hashish'. It's usually a bay leaf, and buying is illegal.", "Pickpockets on tram 28. Keep your bag in front of you.", "Restaurants that bring bread, olives and cheese you didn't order, then charge for them. Send them back if you don't want them."],
     items: [
       { id: "airport", name: "Taxi or Uber from the airport to the centre", unit: "About 20 minutes", low: 12, high: 20, haggle: false },
       { id: "tram", name: "Tram 28 ticket", unit: "Bought on board", low: 3, high: 3.5, haggle: false, tip: "A 24-hour ticket costs less if you take more than two rides." },
@@ -837,6 +861,7 @@ const CITIES = {
       { say: "Grazie", means: "Thank you" },
     ],
     tip: "Coffee standing at the bar costs much less than at a table. Prices are fixed almost everywhere, except at flea markets.",
+    alerts: ["People who tie a 'friendship bracelet' on your wrist and then ask for money.", "Pickpockets on buses 40 and 64 and at the main sights. Keep your bag zipped and in front.", "Restaurants near the big sights with no prices on the menu. Ask to see prices first."],
     items: [
       { id: "airport", name: "Taxi from Fiumicino airport to the centre", unit: "Official white taxi, fixed fare", low: 55, high: 60, haggle: false, tip: "The fixed fare covers anywhere inside the old city walls. Use only the official taxi rank." },
       { id: "espresso", name: "Espresso", unit: "Standing at the bar", low: 1.1, high: 1.5, haggle: false },
@@ -872,6 +897,7 @@ const CITIES = {
       { say: "Moce", means: "Goodbye" },
     ],
     tip: "Bargaining isn't a big part of Fijian culture. Ask politely for a better price on crafts, but don't push hard.",
+    alerts: ["Friendly locals who ask your name and carve it on a 'gift' sword or mask, then ask you to pay.", "Taxis without a meter. Agree the fare first.", "Tours sold at the airport. Compare with your hotel's price first."],
     items: [
       { id: "airport", name: "Taxi from Nadi airport to Denarau", unit: "About 20 minutes", low: 20, high: 35, haggle: true, tip: "Agree the fare before you get in, or ask for the meter." },
       { id: "bus", name: "Local bus", unit: "Into Nadi town", low: 1, high: 3, haggle: false },

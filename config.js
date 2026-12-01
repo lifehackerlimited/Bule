@@ -10,3 +10,23 @@ const SHARING = {
 
 // Where "Leave a tip" goes, like "https://ko-fi.com/yourpage". Leave it empty and the tip links stay hidden.
 const TIP_URL = "https://ko-fi.com/bulelife";
+
+// Booking links shown under "Useful in [city]", and next to taxi and tour prices.
+// Each url can use {city}, {country} and {country_slug} (like "sri-lanka"), filled in from the city the traveller has picked.
+// Leave a url empty and that link stays hidden. They never change any prices or verdicts.
+// Set up: see "Affiliate links" in BULE-GUIDE.md.
+const AFFILIATES = {
+  esim:     { url: "https://tp.media/r?campaign_id=541&marker=790864&p=8310&trs=586401&u=https%3A%2F%2Fwww.airalo.com%2F{country_slug}-esim", title: "Get an eSIM for {country}", line: "Data from the moment you land, with no SIM shop queue." },
+  // Kiwitaxi calls the UAE "uae", and has no pages for Fiji, Nepal or Sri Lanka, so those go to its home page.
+  transfer: { url: "https://tp.media/r?campaign_id=1&marker=790864&p=647&trs=586401&u=https%3A%2F%2Fkiwitaxi.com%2Fen%2F{country_slug}",
+              fallback: "https://tp.media/r?campaign_id=1&marker=790864&p=647&trs=586401&u=https%3A%2F%2Fkiwitaxi.com",
+              slugs: { "united-arab-emirates": "uae", "fiji": "", "nepal": "", "sri-lanka": "" }, title: "Book an airport transfer in {city}", line: "A fixed price agreed before you fly, so nobody can haggle you up." },
+  // GetYourGuide's own page for each city (its search link ignores the search). A new city needs its page added here,
+  // like lombok: "lombok-l2412" from getyourguide.com/lombok-l2412/. Until then it goes to the GetYourGuide home page.
+  tours:    { url: "https://www.getyourguide.com/{place}/?partner_id=K5S0IZY",
+              fallback: "https://www.getyourguide.com/?partner_id=K5S0IZY",
+              places: { lombok: "lombok-l2412", bangkok: "bangkok-l169", bali: "bali-l347", cairo: "cairo-l92", marrakech: "marrakesh-l208", nairobi: "nairobi-l267", cusco: "cusco-l359", mexicocity: "mexico-city-l194", rio: "rio-de-janeiro-l9", delhi: "new-delhi-l231", hanoi: "hanoi-l205", kathmandu: "kathmandu-l101", siemreap: "siem-reap-l274", istanbul: "istanbul-l56", rome: "rome-l33", zanzibar: "zanzibar-l871", capetown: "cape-town-l103", cartagena: "cartagena-l362", colombo: "colombo-l112", kualalumpur: "kuala-lumpur-l171", manila: "manila-l235", dubai: "dubai-l173", beijing: "beijing-l186", athens: "athens-l91", lisbon: "lisbon-l42", nadi: "nadi-l2472" }, title: "Tours and trips in {city}", line: "Compare prices and reviews before you book on the street." },
+};
+
+// Bule's sister app, for planning the trip before you go. Leave it empty to hide the link.
+const MTP_URL = "https://mrtravelpants.co.uk/?utm_source=bule&utm_medium=app";
