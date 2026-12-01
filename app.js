@@ -602,8 +602,10 @@
   const welcomeCity = () => { $("welcome-city").textContent = `Where are you going? ${city().name}`; };
   function openWelcome() {
     welcomeCity(); welcome.showModal();
-    welcome.querySelector(".sheet-in").scrollTop = 0;
-    $("welcome-go").focus({ preventScroll: true });
+    // Focus the close button at the top, not Start: phones scroll to whatever has focus, which pushed the title off the top.
+    $("welcome-x").focus({ preventScroll: true });
+    const top = () => { welcome.querySelector(".sheet-in").scrollTop = 0; welcome.scrollTop = 0; };
+    top(); requestAnimationFrame(top);
   }
   $("welcome-city").addEventListener("click", (e) => openPicker("city", e.currentTarget));
   picker.addEventListener("close", welcomeCity);

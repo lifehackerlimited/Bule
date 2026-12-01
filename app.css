@@ -365,3 +365,19 @@ ol.how { margin-top: var(--s3); }
 
 /* Long sheets scroll inside, so their title is never pushed off the top */
 .sheet-in { overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- Tighter spacing (1 Dec 2026) ---------- */
+.counter { margin-bottom: var(--s5); }          /* gap between "Add what you paid" and "Usual prices" */
+footer { margin-top: var(--s5); }                /* gap between the city tip and "Show my money in" */
+@media (min-width: 900px) { footer { margin-top: 0; } }
+
+/* Sheet titles stay pinned at the top while the sheet scrolls, and the last button clears the browser's bottom bar */
+.sheet-top { position: sticky; top: calc(-1 * var(--s4)); margin-top: calc(-1 * var(--s4)); padding-top: var(--s4); background: var(--deep); z-index: 1; }
+.sheet-in { padding-bottom: calc(var(--safe-b) + var(--s6)); }
+
+/* Welcome: a little tighter so it fits on one phone screen */
+#welcome .lede { font-size: 1.125rem; margin-bottom: var(--s2); }
+#welcome .prose p { margin-bottom: var(--s2); }
+#welcome ol.how { margin: var(--s2) 0 var(--s3); }
+#welcome ol.how li { margin-bottom: var(--s1); }
+main { padding-bottom: calc(var(--safe-b) + var(--s5)); }  /* less empty space under the company line */
