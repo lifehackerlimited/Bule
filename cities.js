@@ -919,4 +919,7 @@ const CITIES = {
 
 // Businesses that recommend Bule, shown under "Partners". From data/partners.csv.
 const PARTNERS = {
+  lombok: [
+    { name: "Ashtari", what: "Yoga studio and slow food restaurant in Kuta", line: "Yoga classes, slow food made with local ingredients, and ocean views from a hilltop above Kuta.", link: "https://www.ashtarilombok.com/?utm_source=bule&utm_medium=partner" },
+  ],
 };
