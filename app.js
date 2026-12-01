@@ -145,8 +145,8 @@
   function renderPartners() {
     const list = ((typeof PARTNERS !== "undefined" && PARTNERS[state.city]) || []).slice();
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
-    $("partners-panel").hidden = !list.length;
-    $("partners-h").textContent = `Partners in ${city().name}`;
+    $("partners-panel").hidden = $("partners-link").hidden = !list.length;
+    $("partners-note").textContent = `Local businesses in ${city().name} that recommend Bule. They never change our prices.`;
     $("partners").innerHTML = list.map(p => `
       <li><a class="partner" href="${esc(p.link)}" target="_blank" rel="sponsored noopener" data-name="${esc(p.name)}">
         <span class="nm">${esc(p.name)}</span>
@@ -563,8 +563,8 @@
   const TOURS = /^(boat|fastboat|islands|snorkeltrip|safari|rinjani|halong|guide|temples|surflesson|longtail|felucca|dhow|trajinera|camel)$/;
   function renderUseful() {
     const keys = ["esim", "transfer", "tours"].filter(affOk);
-    $("useful-panel").hidden = !keys.length;
-    $("useful-h").textContent = `Useful in ${city().name}`;
+    $("useful-panel").hidden = $("useful-link").hidden = !keys.length;
+    $("useful-note").textContent = `For your trip to ${city().name}.`;
     $("useful").innerHTML = keys.map(k => `
       <li><a class="partner" href="${esc(affUrl(k))}" target="_blank" rel="sponsored noopener" data-aff="${k}">
         <span class="nm">${esc(fill(AFF[k].title))}</span>

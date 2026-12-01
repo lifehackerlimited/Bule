@@ -78,6 +78,15 @@
     </div>
 
     <div class="pad" id="pad" role="group" aria-label="Price keypad"></div>
+    <section class="panel add" aria-labelledby="add-h">
+      <h2 id="add-h">Add what you paid</h2>
+      <p class="note" id="add-note"></p>
+      <form id="add" novalidate>
+        <button class="paid-btn" type="submit" id="paid-btn" disabled>Type a price first</button>
+        <p class="msg" id="add-msg" role="status"></p>
+        <button class="link" type="button" id="clear" hidden>Remove my prices for this city</button>
+      </form>
+    </section>
     <p class="book" id="book" hidden></p>
   </section>
 
@@ -108,28 +117,21 @@
         <p class="tip" id="city-tip"></p>
       </section>
 
+    </div>
+  </div>
+
+  <div class="extras">
       <section class="panel" id="partners-panel" aria-labelledby="partners-h" hidden>
         <h2 id="partners-h">Partners</h2>
-        <p class="note">Local businesses that recommend Bule. They never change our prices.</p>
+        <p class="note" id="partners-note"></p>
         <ul class="partners" id="partners"></ul>
       </section>
-
       <section class="panel" id="useful-panel" aria-labelledby="useful-h" hidden>
-        <h2 id="useful-h">Useful</h2>
+        <h2 id="useful-h">Travel Resources</h2>
+        <p class="note" id="useful-note"></p>
         <ul class="partners" id="useful"></ul>
         <p class="note">Booking links. We may earn a small commission, at no cost to you. They never change our prices.</p>
       </section>
-
-      <section class="panel" aria-labelledby="add-h">
-        <h2 id="add-h">Add what you paid</h2>
-        <p class="note" id="add-note"></p>
-        <form id="add" novalidate>
-          <button class="paid-btn" type="submit" id="paid-btn" disabled>Type a price first</button>
-          <p class="msg" id="add-msg" role="status"></p>
-          <button class="link" type="button" id="clear" hidden>Remove my prices for this city</button>
-        </form>
-      </section>
-    </div>
   </div>
 
   <footer>
@@ -146,6 +148,8 @@
     <p class="mtp" id="mtp" hidden>Planning the trip? <a class="link" id="mtp-link" target="_blank" rel="noopener">Try MrTravelPants</a>, our trip planner.</p>
     <p class="links"><button class="link" type="button" data-welcome>How Bule works</button>
       <button class="link" type="button" data-about>About Bule</button>
+      <a class="link" href="#partners-panel" id="partners-link" hidden>Partners</a>
+      <a class="link" href="#useful-panel" id="useful-link" hidden>Travel Resources</a>
       <button class="link" type="button" data-privacy>Privacy</button>
       <a class="link" href="mailto:hello@bule.life?subject=Bule">Contact us</a>
       <a class="link" data-tip data-tip-link target="_blank" rel="noopener" hidden>Leave a tip</a></p>
