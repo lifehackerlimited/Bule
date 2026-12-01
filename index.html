@@ -99,11 +99,6 @@
     </section>
 
     <div class="side">
-      <section class="panel go" aria-labelledby="go-h">
-        <h2 id="go-h"></h2>
-        <p class="note">The prices to know, what to watch out for and what to say, on one page. Saved on your phone, so it works with no signal.</p>
-        <button class="paid-btn" type="button" id="go-btn">Before you go</button>
-      </section>
 
       <section class="panel" id="alerts-panel" aria-labelledby="alerts-h" hidden>
         <h2 id="alerts-h">Watch out for</h2>
@@ -121,7 +116,6 @@
   </div>
 
   <footer>
-    <p>Prices marked "Sample" haven't been checked yet, so don't rely on them. Exchange rates are approximate and fixed in the app.</p>
     <p class="settings">
       <label>Show my money in
         <select id="home">
@@ -131,10 +125,12 @@
         </select>
       </label>
     </p>
+    <p>Prices marked "Sample" haven't been checked yet, so don't rely on them. Exchange rates are approximate and fixed in the app.</p>
     <p class="links"><button class="link" type="button" data-welcome>How Bule works</button>
       <button class="link" type="button" data-about>About Bule</button>
       <button class="link" type="button" id="partners-link" hidden>Partners</button>
       <button class="link" type="button" id="useful-link" hidden>Travel</button>
+      <button class="link" type="button" data-sheet="scouts">Scouts</button>
       <button class="link" type="button" data-privacy>Privacy</button>
       <a class="link" href="mailto:hello@bule.life?subject=Bule">Contact us</a>
       <a class="link" data-tip data-tip-link target="_blank" rel="noopener" hidden>Leave a tip</a></p>
@@ -274,19 +270,6 @@
   </div>
 </dialog>
 
-<dialog class="sheet" id="go" aria-labelledby="go-sheet-h">
-  <div class="sheet-in">
-    <div class="sheet-top">
-      <h2 id="go-sheet-h"></h2>
-      <button class="x" type="button" id="go-x" aria-label="Close">&times;</button>
-    </div>
-    <div class="prose" id="go-body"></div>
-    <p class="acc-links">
-      <button class="link" type="button" id="go-share">Share this page</button>
-      <button class="link" type="button" id="go-print">Print it</button>
-    </p>
-  </div>
-</dialog>
 
 <dialog class="sheet" id="partners-sheet" aria-labelledby="partners-h">
   <div class="sheet-in">
@@ -311,6 +294,22 @@
   </div>
 </dialog>
 
+<dialog class="sheet" id="scouts" aria-labelledby="scouts-h">
+  <div class="sheet-in">
+    <div class="sheet-top">
+      <h2 id="scouts-h">Scouts</h2>
+      <button class="x" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="prose">
+      <p class="lede">Real prices, checked on the ground by locals.</p>
+      <p><b>Our local scouts.</b> We pay people who live in each place, and speak the language, to visit markets, warungs, harbours and shops and ask what things cost, the way a local would. For each item they find at least 5 prices from at least 3 different sellers, with a photo of the stall, menu or price board. We check every price before it goes into the app. We're starting in Lombok, then Bangkok, Hanoi and Marrakech.</p>
+      <p><b>Want to be a scout?</b> If you live somewhere Bule covers and know what things really cost, we'd love to hear from you. <a class="link" href="mailto:hello@bule.life?subject=Bule%20scouts">Become a scout</a></p>
+      <p data-tip hidden><b>Help pay a local scout.</b> Bule is free to use. If it saved you money, a small tip helps pay local scouts to check the prices in the next city. <a class="link" data-tip-link target="_blank" rel="noopener">Leave a tip</a></p>
+      <p><b>Paid for by partners, free for travellers.</b> As local businesses join Bule as partners, their support will help pay scouts to check prices, so the app stays free for everyone using it.</p>
+    </div>
+  </div>
+</dialog>
+
 <dialog class="sheet" id="about" aria-labelledby="about-h">
   <div class="sheet-in">
     <div class="sheet-top">
@@ -321,11 +320,8 @@
       <p><b>Bule</b> (boo-lay) is Indonesian slang for a foreigner, usually the one paying double. The app tells you in a second whether the price you've been quoted is fair, and what to offer instead. It's free, there's nothing to download, and it works with no signal.</p>
       <p><b>Why we built it.</b> We're travellers too. We've paid triple for a taxi, haggled hard over a few pence, and never known which is fair. The correct price was always out there, but only locals knew it. So we built Bule to put it in every traveller's pocket: one quick check before you pay, so you can stop worrying about being ripped off and get back to enjoying the trip.</p>
       <p><b>How we built it.</b> Bule is a small web app, so it opens straight from bule.life and keeps working when you lose signal on a beach or a mountain. It's built for the moment you're standing at the stall: pick what you're buying, type what they asked, and get an answer in a second, along with what to say in the local language.</p>
-      <p><b>Where the prices come from.</b> Each price starts as our best estimate, marked "Sample". Local scouts then check it on the ground. Once enough travellers have added what they paid, their prices take over.</p>
-      <p><b>Our local scouts.</b> We pay people who live in each place, and speak the language, to visit markets, warungs, harbours and shops and ask what things cost, the way a local would. For each item they find at least 5 prices from at least 3 different sellers, with a photo of the stall, menu or price board. We check every price before it goes into the app. We're starting in Lombok, then Bangkok, Hanoi and Marrakech.</p>
-      <p><b>Want to be a scout?</b> If you live somewhere Bule covers and know what things really cost, get in touch using the link below. <a class="link" href="mailto:hello@bule.life?subject=Bule%20scouts">Become a scout</a></p>
+      <p><b>Where the prices come from.</b> Each price starts as our best estimate, marked "Sample". Local scouts then check it on the ground (see Scouts at the bottom of the page). Once enough travellers have added what they paid, their prices take over.</p>
       <p><b>Our partners.</b> Some local businesses recommend Bule to their guests, and in return we show them under "Partners" in their city. It's free for them, and partners never change our prices. Run a business that travellers use? <a class="link" href="mailto:hello@bule.life?subject=Bule%20partners">Become a partner</a></p>
-      <p data-tip hidden><b>Help pay a local scout.</b> Bule is free to use. If it saved you money, a small tip helps pay local scouts to check the prices in the next city. <a class="link" data-tip-link target="_blank" rel="noopener">Leave a tip</a></p>
       <p><b>Who we are.</b> Bule is made in the UK by Betttech Global Ventures (BGV) Limited. Questions, ideas or a price that looks wrong? <a class="link" href="mailto:hello@bule.life?subject=Bule">Drop us an email</a>.</p>
     </div>
   </div>

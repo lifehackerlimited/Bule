@@ -117,7 +117,6 @@
     $("list-h").textContent = `Usual prices in ${c.name}`;
     renderPhrases();
     $("city-tip").textContent = c.tip;
-    $("go-h").textContent = `Going to ${c.name}?`;
     $("alerts-panel").hidden = !(c.alerts && c.alerts.length);
     $("alerts").innerHTML = (c.alerts || []).map(a => `<li>${esc(a)}</li>`).join("");
     renderPartners();
@@ -579,35 +578,14 @@
     if (a && typeof gtag === "function") gtag("event", "affiliate_click", { link: a.dataset.aff, city_id: state.city });
   });
 
-  // ---------- before you go ----------
-  const go = $("go");
-  function renderGo() {
-    const c = city();
-    $("go-sheet-h").textContent = `Before you go: ${c.name}`;
-    const top = c.items.slice(0, 10).map(withStats);
-    const money = (it) => sameMoney() ? "" : `<small>${home(it.low)} to ${home(it.high)}</small>`;
-    $("go-body").innerHTML =
-      `<h3>10 prices to know</h3><table>${top.map(it => `<tr><td>${esc(it.name)}<small>${it.haggle ? "Haggle" : "Usually fixed"}</small></td>` +
-        `<td class="n">${num(it.low)} to ${num(it.high)} ${esc(c.unit)}${money(it)}</td></tr>`).join("")}</table>` +
-      (c.alerts && c.alerts.length ? `<h3>Watch out for</h3><ul>${c.alerts.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : "") +
-      `<h3>What to say</h3><ul>${c.phrases.slice(0, 5).map(p => `<li><b lang="${c.lang}">${p.say}</b>: ${p.means}</li>`).join("")}</ul>` +
-      `<h3>Good to know</h3><p>${esc(c.tip)}</p>` +
-      `<p class="note">Prices marked "Sample" haven't been checked yet. This page is saved on your phone, so it works with no signal.</p>`;
-  }
-  $("go-btn").addEventListener("click", () => {
-    renderGo(); go.showModal();
-    if (typeof gtag === "function") gtag("event", "before_you_go", { city_id: state.city });
+  // ---------- simple sheets: a footer link with data-sheet="id" opens it, data-close closes it ----------
+  document.addEventListener("click", (e) => {
+    const open = e.target.closest("[data-sheet]");
+    if (open) { $(open.dataset.sheet).showModal(); return; }
+    const x = e.target.closest("[data-close]");
+    if (x) x.closest("dialog").close();
   });
-  $("go-x").addEventListener("click", () => go.close());
-  go.addEventListener("click", (e) => { if (e.target === go) go.close(); });
-  $("go-print").addEventListener("click", () => print());
-  $("go-share").addEventListener("click", async () => {
-    const url = `https://bule.life/?city=${state.city}`, text = `Prices to know before you go to ${city().name}`;
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else { await navigator.clipboard.writeText(`${text}: ${url}`); toast("Link copied."); }
-    } catch {}
-  });
+  $("scouts").addEventListener("click", (e) => { if (e.target === $("scouts")) $("scouts").close(); });
 
   // ---------- MrTravelPants, the sister app ----------
   const mtpUrl = typeof MTP_URL === "string" && /^https:\/\//.test(MTP_URL) ? MTP_URL : "";
@@ -622,7 +600,11 @@
   // ---------- welcome, on the first visit ----------
   const welcome = $("welcome"), WELCOMED = "bule.welcomed.v1";
   const welcomeCity = () => { $("welcome-city").textContent = `Where are you going? ${city().name}`; };
-  function openWelcome() { welcomeCity(); welcome.showModal(); $("welcome-go").focus(); }
+  function openWelcome() {
+    welcomeCity(); welcome.showModal();
+    welcome.querySelector(".sheet-in").scrollTop = 0;
+    $("welcome-go").focus({ preventScroll: true });
+  }
   $("welcome-city").addEventListener("click", (e) => openPicker("city", e.currentTarget));
   picker.addEventListener("close", welcomeCity);
   const closeWelcome = () => { try { localStorage.setItem(WELCOMED, "yes"); } catch {} welcome.close(); };
