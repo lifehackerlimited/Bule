@@ -95,6 +95,9 @@
     if (!ready || !usageOn) return;
     queue.push({ device_id: device, event, city_id: extra.city_id || null, item_id: extra.item_id || null,
                  detail: extra.detail || null, occurred_at: new Date().toISOString() });
+    // The same count goes to PostHog (set up in the page's <head>), against this phone's random ID.
+    if (window.posthog && posthog.capture) posthog.capture(event, { city_id: extra.city_id || null,
+      item_id: extra.item_id || null, detail: extra.detail || null });
     if (queue.length > 300) queue = queue.slice(-300);
     localStorage.setItem(USAGE, JSON.stringify(queue));
     clearTimeout(flushTimer); flushTimer = setTimeout(flush, 3000);
@@ -291,6 +294,7 @@
   usageBox.addEventListener("change", () => {
     usageOn = usageBox.checked;
     window["ga-disable-G-DRYF42HMZE"] = !usageOn; // Google Analytics, set up in the page's <head>
+    if (window.posthog && posthog.opt_in_capturing) usageOn ? posthog.opt_in_capturing() : posthog.opt_out_capturing();
     if (usageOn) localStorage.removeItem(USAGE_OFF);
     else { localStorage.setItem(USAGE_OFF, "yes"); queue = []; localStorage.removeItem(USAGE); }
   });

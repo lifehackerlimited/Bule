@@ -13,6 +13,28 @@
 
   // The address as it arrived, because account.js tidies the utm_ tags out of it before Google's script loads.
   gtag('config', 'G-DRYF42HMZE', { page_location: location.href });
+  // The same named events go to PostHog, when it's on.
+  var gaGtag = gtag;
+  gtag = function () { gaGtag.apply(this, arguments);
+    if (arguments[0] === "event" && window.posthog && posthog.capture) posthog.capture(arguments[1], arguments[2] || {}); };
+</script>
+<!-- PostHog (EU): product analytics. Off when "Send anonymous usage counts" is unticked in Privacy.
+     No cookies: it keeps nothing on the phone, and uses Bule's own random phone ID (see Privacy). -->
+<script>
+  if (localStorage.getItem("bule.usage.off") !== "yes") {
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled getFeatureFlag identify alias set_config".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    var buleDevice = localStorage.getItem("bule.device.v1");
+    posthog.init("phc_vHxPBKr9iaKeUaeGTABLjJtrGdUstAm78RdgayT6NJpi", {
+      api_host: "https://eu.i.posthog.com",
+      persistence: "memory",              // no cookie, nothing stored
+      autocapture: false,                 // only the events below: never anything typed, like a price
+      disable_session_recording: true,
+      capture_pageview: true,
+      person_profiles: "identified_only",
+      bootstrap: buleDevice ? { distinctID: buleDevice } : undefined
+    });
+    posthog.register({ site: "bule" });
+  }
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -336,7 +358,8 @@
     <div class="prose">
       <p><b>Without an account,</b> Bule makes a random ID for this phone. It isn't linked to your name, and we can't tell who you are from it.</p>
       <p><b>Usage counts.</b> To see how Bule is used, it records things like opening the app, choosing a city, checking a price and whether that price was fair. It doesn't record the price you typed or where you are.</p>
-      <p><b>Google Analytics</b> also counts visits to this website, using a cookie. Google sees roughly which country you're in and what kind of phone you use, but not your name or the prices you check. Untick the box below to turn it off.</p>
+      <p><b>Google Analytics</b> also counts visits to this website, using a cookie. Google sees roughly which country you're in and what kind of phone you use, but not your name or the prices you check.</p>
+      <p><b>PostHog</b> (in the EU) gets the same usage counts, linked to this phone's random ID, so we can see which parts of Bule help people. It uses no cookie and never sees the prices you type, your name or your email. Untick the box below to turn off Google Analytics and PostHog.</p>
       <p><b>Prices you add</b> are shared with other travellers without your name. They're only shown as part of a range, never one by one.</p>
       <p><b>If you sign in,</b> we keep your email address, your name if you give it, and when you signed up. We link your usage to your account so we know how many people use Bule. We don't sell or share any of this.</p>
       <p><b>To delete your account,</b> sign in and choose Delete my account, or email <a class="link" href="mailto:hello@bule.life?subject=Bule%20privacy">hello@bule.life</a>.</p>
