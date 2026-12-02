@@ -270,7 +270,12 @@
       if (nextDigits.replace(".", "").length > MAX_DIGITS) return;
       digits = nextDigits;
     }
+    // The verdict card above the keypad changes height as you type. Scroll by the same amount,
+    // so the keypad stays still under your finger and the next tap hits the right key.
+    const before = $("pad").getBoundingClientRect().top;
     renderCheck();
+    const moved = $("pad").getBoundingClientRect().top - before;
+    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
   }
   let holdTimer = null, held = false;
   $("pad").addEventListener("pointerdown", (e) => {

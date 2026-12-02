@@ -381,3 +381,6 @@ footer { margin-top: var(--s5); }                /* gap between the city tip and
 #welcome ol.how { margin: var(--s2) 0 var(--s3); }
 #welcome ol.how li { margin-bottom: var(--s1); }
 main { padding-bottom: calc(var(--safe-b) + var(--s5)); }  /* less empty space under the company line */
+/* The empty "How much?" card was taller than it needed to be. Still tall enough that the keypad barely moves on the first digit. */
+.verdict { min-height: 9.5rem; }
+.verdict[data-state="empty"] { justify-content: center; }
