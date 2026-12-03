@@ -1,7 +1,7 @@
 // Copyright © 2026 Betttech Global Ventures (BGV) Limited. All rights reserved. See LICENSE.
 // Saves the app on the phone so it opens with no connection.
 // Bump VERSION whenever app files change, so phones pick up the new copy.
-const VERSION = "bule-v33";
+const VERSION = "bule-v34";
 const FONTS = "bule-fonts";
 const SHELL = [
   "./",
@@ -52,6 +52,22 @@ self.addEventListener("fetch", (e) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // The price pages under prices/ are their own pages, not the app: get the latest from the
+  // network, and fall back to the copy saved last time when there's no signal. A page never
+  // opened before shows the browser's offline page (the app's relative paths don't work here).
+  const prices = new URL("prices/", self.registration.scope).pathname;
+  if (req.mode === "navigate" && (url.pathname.startsWith(prices) || url.pathname === prices.slice(0, -1))) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
+          return res;
+        })
+        .catch((err) => caches.match(req, { ignoreSearch: true }).then((hit) => hit || Promise.reject(err)))
+    );
+    return;
+  }
 
   // Opening a page: answer from the saved copy, so it starts instantly with no signal.
   // scout.html is its own page. Anything else in the app opens the price checker.

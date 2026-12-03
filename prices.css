@@ -1,0 +1,52 @@
+/* Copyright © 2026 Betttech Global Ventures (BGV) Limited. All rights reserved. See LICENSE. */
+/* The price pages under prices/. Loaded after app.css and uses its colours and spacing. */
+a.brand { color: var(--paper); text-decoration: none; }
+main.prices { max-width: 44rem; padding-bottom: var(--s6); }
+.prices a { color: var(--paper); text-underline-offset: 2px; }
+.prices a:hover { color: #FFFFFF; }
+.prices h1 {
+  margin: var(--s2) 0 var(--s2); font: 900 clamp(1.75rem, 6vw, 2.5rem)/1.1 var(--font);
+  font-variation-settings: "CASL" 1, "MONO" 0; letter-spacing: -0.02em;
+}
+.prices h2 { margin: 0 0 var(--s2); font-size: 1.0625rem; font-weight: 800; }
+.prices h1 + h2, main.prices > h2 { margin-top: var(--s5); }
+.crumbs { color: var(--muted); font-size: 0.875rem; }
+.crumbs a { color: var(--muted); }
+.sub { color: var(--muted); margin: 0 0 var(--s4); }
+.scout { color: var(--muted); font-size: 0.875rem; margin: var(--s2) 0 var(--s4); }
+.card {
+  background: var(--deep); border: 1px solid var(--rim); border-radius: 16px;
+  padding: var(--s4); margin: 0 0 var(--s3);
+}
+.card p { margin: 0; }
+.card .scout { margin: var(--s2) 0 0; }
+.range {
+  font: 700 clamp(1.75rem, 7vw, 2.25rem)/1.15 var(--font);
+  font-variation-settings: "CASL" 0, "MONO" 1; font-variant-numeric: tabular-nums;
+}
+.moves, .home { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.moves li, .home li { display: flex; justify-content: space-between; gap: var(--s3); font-variant-numeric: tabular-nums; }
+.moves span, .home span { color: var(--muted); }
+.note { color: var(--muted); font-size: 0.8125rem; margin-top: var(--s2) !important; }
+.cta {
+  display: inline-block; margin: var(--s4) 0; padding: var(--s3) var(--s5); border-radius: 999px;
+  background: var(--fair); color: #062114 !important; font-weight: 800; text-decoration: none;
+}
+.cta:hover { filter: brightness(1.08); }
+.list { width: 100%; border-collapse: collapse; margin: 0 0 var(--s2); font-size: 0.9375rem; }
+.list th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.8125rem; padding: var(--s2); border-bottom: 1px solid var(--rim); }
+.list td { padding: var(--s2); border-bottom: 1px solid var(--rim); vertical-align: top; font-variant-numeric: tabular-nums; }
+.list td:nth-child(2) { white-space: nowrap; }
+.list .desc { display: block; color: var(--muted); font-size: 0.8125rem; }
+.phrases { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s4); }
+.phrases dt { font-weight: 700; }
+.phrases dd { margin: 0; color: var(--muted); }
+.cities { padding-left: var(--s5); margin: 0 0 var(--s4); }
+.cities li { margin: var(--s1) 0; }
+.prices-foot { max-width: 44rem; margin: 0 auto; padding: 0 var(--s4) calc(var(--safe-b) + var(--s6)); }
+.prices-foot a { color: var(--muted); }
+@media (max-width: 420px) {
+  .list td:nth-child(2) { white-space: normal; }
+  .phrases { grid-template-columns: 1fr; }
+  .phrases dd { margin-bottom: var(--s2); }
+}
