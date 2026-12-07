@@ -10,7 +10,8 @@
 
   // ---------- state ----------
   let state = { city: "bangkok", home: "GBP", item: {} };
-  try { state = { ...state, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
+  let savedCity = false; // false on a phone that has never picked a city, item or price
+  try { const was = JSON.parse(localStorage.getItem(KEY)); savedCity = !!(was && was.city); state = { ...state, ...was }; } catch {}
   // A shared link like bule.life/?city=lombok&item=scooter opens that city and item.
   const params = new URLSearchParams(location.search);
   const linked = params.get("city");
@@ -19,6 +20,60 @@
     const it = params.get("item");
     if (it && CITIES[linked].items.some(i => i.id === it)) state.item[linked] = it;
   }
+
+  // ---------- guess the city, on a phone that hasn't picked one ----------
+  // The phone's clock setting says roughly where it is, with no location prompt and nothing sent anywhere.
+  // Each time zone maps to one city. A new city needs its zone added here, or it's never guessed.
+  // Browsers still report some zones by an older name (Calcutta, Saigon, Katmandu), so both are listed.
+  const ZONES = {
+    "Africa/Cairo": "cairo", "Africa/Casablanca": "marrakech", "Africa/Nairobi": "nairobi",
+    "Africa/Dar_es_Salaam": "zanzibar", "Africa/Johannesburg": "capetown",
+    "America/Lima": "cusco", "America/Mexico_City": "mexicocity", "America/Sao_Paulo": "rio", "America/Bogota": "cartagena",
+    "Asia/Makassar": "lombok", "Asia/Ujung_Pandang": "lombok", // Bali too: Lombok is where most Bule travellers are
+    "Asia/Bangkok": "bangkok", // Hanoi and Siem Reap too on some phones: see ZONE_LANGS
+    "Asia/Ho_Chi_Minh": "hanoi", "Asia/Saigon": "hanoi", "Asia/Phnom_Penh": "siemreap",
+    "Asia/Kolkata": "delhi", "Asia/Calcutta": "delhi", "Asia/Kathmandu": "kathmandu", "Asia/Katmandu": "kathmandu",
+    "Asia/Colombo": "colombo", "Asia/Kuala_Lumpur": "kualalumpur", "Asia/Manila": "manila", "Asia/Dubai": "dubai",
+    "Asia/Shanghai": "beijing", "Europe/Istanbul": "istanbul", "Asia/Istanbul": "istanbul",
+    "Europe/Rome": "rome", "Europe/Athens": "athens", "Europe/Lisbon": "lisbon", "Pacific/Fiji": "nadi",
+  };
+  // Where one zone covers several cities, the phone's language can settle it.
+  const ZONE_LANGS = { "Asia/Bangkok": { vi: "hanoi", km: "siemreap" } };
+  function guessCity(zone, langs) {
+    const byLang = ZONE_LANGS[zone] || {};
+    const lang = (langs || []).map(l => String(l).toLowerCase().split("-")[0]).find(l => byLang[l]);
+    const id = (lang && byLang[lang]) || ZONES[zone];
+    return CITIES[id] ? id : null;
+  }
+  // "shown:lombok" while the hint is up, then "kept" or "changed". "none" when the time zone matched no city.
+  const GUESS = "bule.guess.v1";
+  const guessEvent = (result, extra) => { if (typeof gtag === "function") gtag("event", "city_guess", { result, ...extra }); };
+  let guessed = null; // the guessed city, until the traveller keeps it or changes it
+  if (!savedCity && !CITIES[linked]) {
+    let was = null, zone = "";
+    try { was = localStorage.getItem(GUESS); zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
+    const id = guessCity(zone, navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+    if (id) { state.city = guessed = id; }
+    // Counted once per phone and guess, not on every open.
+    const now = id ? "shown:" + id : "none";
+    if (was !== now && was !== "kept" && was !== "changed") {
+      guessEvent(id ? "guessed" : "none", id ? { city_id: id } : {});
+      try { localStorage.setItem(GUESS, now); } catch {}
+    }
+  }
+  // The guess is settled the first time they use the app (kept) or pick another city (changed).
+  function settleGuess(result, to) {
+    if (!guessed) return;
+    guessEvent(result, to ? { city_id: guessed, to } : { city_id: guessed });
+    guessed = null;
+    try { localStorage.setItem(GUESS, result); } catch {}
+    save(); renderGuess();
+  }
+  function renderGuess() {
+    $("guess").hidden = !guessed;
+    if (guessed) $("guess-text").textContent = `We guessed ${city().name}.`;
+  }
+
   if (!CITIES[state.city]) state.city = "bangkok";
   if (!HOME[state.home]) state.home = "GBP";
   let reports = [];
@@ -113,6 +168,7 @@
   function renderCity() {
     const c = city();
     $("city-nm").textContent = c.name;
+    renderGuess();
     $("home").value = state.home;
     $("list-h").textContent = `Usual prices in ${c.name}`;
     renderPhrases();
@@ -140,13 +196,28 @@
   }
 
   // Businesses that recommend Bule, from data/partners.csv. Shuffled, so no partner is always at the top.
+  // Paid featured listings (FEATURED_PARTNERS in config.js) come first, with a photo, and say that they're paid.
+  // With that switched off, a featured row shows as a free listing. Partners only ever appear in this list:
+  // nothing here is read by judge(), so paying can't change a price or a verdict.
   const esc = (s) => String(s).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+  const featuredOn = typeof FEATURED_PARTNERS !== "undefined" && FEATURED_PARTNERS === true;
   function renderPartners() {
     const list = ((typeof PARTNERS !== "undefined" && PARTNERS[state.city]) || []).slice();
     for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    const paid = (p) => featuredOn && p.featured === true;
+    list.sort((a, b) => paid(b) - paid(a)); // featured first; the shuffle still decides the order within each group
     $("partners-link").hidden = !list.length;
-    $("partners-note").textContent = `Local businesses in ${city().name} that recommend Bule. They never change our prices.`;
-    $("partners").innerHTML = list.map(p => `
+    $("partners-note").textContent = `Local businesses in ${city().name} that recommend Bule. They never change our prices.` +
+      (list.some(paid) ? " Featured listings are marked." : "");
+    $("partners").innerHTML = list.map(p => paid(p) ? `
+      <li><a class="partner featured" href="${esc(p.link)}" target="_blank" rel="sponsored noopener" data-name="${esc(p.name)}" data-tier="featured">
+        ${p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="" loading="lazy">` : ""}
+        <span class="tag">Featured</span>
+        <span class="nm">${esc(p.name)}</span>
+        <span class="what">${esc(p.what)}</span>
+        <span class="line">${esc(p.about || p.line)}</span>
+        ${p.code ? `<span class="deal">Deal code <b>${esc(p.code)}</b></span>` : ""}
+      </a></li>` : `
       <li><a class="partner" href="${esc(p.link)}" target="_blank" rel="sponsored noopener" data-name="${esc(p.name)}">
         <span class="nm">${esc(p.name)}</span>
         <span class="what">${esc(p.what)}</span>
@@ -192,6 +263,7 @@
     $("advice").textContent = v ? v.advice : "Punch in the price they asked for.";
     move.hidden = !(v && v.move);
     move.innerHTML = v && v.move ? v.move.map(m => `<span><small>${m.label}</small><b>${num(m.v)}</b></span>`).join("") : "";
+    $("offer-btn").hidden = !(v && v.move); // only when there's something to bargain: never for fixed prices
     needle.hidden = !q;
     if (q) needle.style.left = pos(q) + "%";
     if (next !== lastVerdict && next !== "empty") {
@@ -245,6 +317,7 @@
   }
 
   function selectItem(id) {
+    settleGuess("kept");
     state.item[state.city] = id;
     if (city().items.findIndex(i => i.id === id) >= TOP) showAll = true; // so the chosen item is in the list
     save(); renderList(); renderCheck();
@@ -259,6 +332,7 @@
   }
 
   function press(k) {
+    settleGuess("kept");
     if (k === "del") digits = digits.slice(0, -1);
     else if (k === "clear") digits = "";
     else if (k === ".") {
@@ -353,11 +427,14 @@
   // ---------- other events ----------
   function setCity(id) {
     if (id === state.city) return;
+    settleGuess("changed", id);
     state.city = id; digits = ""; lastVerdict = "empty"; showAll = false; allPhrases = false;
     $("add-msg").textContent = "";
     save(); renderCity();
     track("city", { city_id: id });
   }
+  $("guess-change").addEventListener("click", (e) => openPicker("city", e.currentTarget));
+  $("guess-x").addEventListener("click", () => settleGuess("kept"));
   $("home").addEventListener("change", (e) => { state.home = e.target.value; save(); renderList(); renderCheck(); });
   $("prices").addEventListener("click", (e) => {
     const row = e.target.closest(".row"); if (!row) return;
@@ -369,8 +446,10 @@
   $("more-phrases").addEventListener("click", () => { allPhrases = !allPhrases; renderPhrases(); });
   $("partners").addEventListener("click", (e) => {
     const a = e.target.closest(".partner");
-    if (a && typeof gtag === "function") gtag("event", "partner_click", { city_id: state.city, partner: a.dataset.name });
+    if (a && typeof gtag === "function") gtag("event", "partner_click", { city_id: state.city, partner: a.dataset.name, tier: a.dataset.tier || "free" });
   });
+  // A photo that can't load, like with no signal, is dropped, and the listing shows without it.
+  $("partners").addEventListener("error", (e) => { if (e.target.matches("img.photo")) e.target.remove(); }, true);
   $("add").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!digits) return;
@@ -503,6 +582,28 @@
 
   // ---------- "I paid this" ----------
   $("bought").addEventListener("click", () => $("add").requestSubmit());
+
+  // ---------- show my offer: a card to hold up to the driver or seller ----------
+  // The "Offer" number from the verdict, as big as the screen allows, in black on white so it reads in sunlight.
+  // The line under it is the city's own phrase for asking for less, from "What to say". Nothing is translated here:
+  // a city with no such phrase shows the number and the currency only.
+  const offerCard = $("offer-card");
+  const askLower = () => city().phrases.find(p => /\b(lower|go down|less|cheaper|discount)\b/i.test(p.means));
+  $("offer-btn").addEventListener("click", () => {
+    const it = item(), q = Number(digits), v = q && judge(it, q);
+    if (!v || !v.move) return;
+    const offer = num(v.move[0].v), say = askLower();
+    $("offer-num").textContent = offer;
+    // Sized so the whole number fits across the screen, however many digits it has.
+    $("offer-num").style.fontSize = `min(${Math.floor(150 / Math.max(offer.length, 3))}vw, 30vh)`;
+    $("offer-cur").textContent = city().unit;
+    $("offer-say").hidden = $("offer-means").hidden = !say;
+    $("offer-say").textContent = say ? say.say : ""; $("offer-say").lang = city().lang;
+    $("offer-means").textContent = say ? say.means : "";
+    offerCard.showModal();
+    if (typeof gtag === "function") gtag("event", "show_offer", { city_id: state.city, item_id: it.id, verdict: v.state, phrase: say ? "yes" : "no" });
+  });
+  offerCard.addEventListener("click", () => offerCard.close());
 
   // ---------- share a verdict ----------
   const shareUrl = (it) => `https://bule.life/?city=${state.city}&item=${it.id}`;

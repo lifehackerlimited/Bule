@@ -69,6 +69,11 @@
 <main>
   <!-- The counter: pick a thing, punch in the price, get the verdict -->
   <section class="counter">
+    <p class="guess" id="guess" hidden>
+      <span id="guess-text"></span>
+      <button class="link" type="button" id="guess-change" aria-haspopup="dialog">Change city</button>
+      <button class="x" type="button" id="guess-x" aria-label="Keep this city and hide this message">&times;</button>
+    </p>
     <button class="item-btn" type="button" id="item-btn" aria-haspopup="dialog">
       <span class="item-nm" id="item-nm"></span>
       <span class="item-sub" id="item-sub"></span>
@@ -88,6 +93,7 @@
       <p class="after" id="after" hidden>
         <button class="chip" type="button" id="bought"></button>
         <button class="chip" type="button" id="share">Share</button>
+        <button class="chip" type="button" id="offer-btn" aria-haspopup="dialog" hidden>Show my offer</button>
       </p>
     </div>
 
@@ -345,7 +351,7 @@
       <p><b>Why we built it.</b> We're travellers too. We've paid triple for a taxi, haggled hard over a few pence, and never known which is fair. The correct price was always out there, but only locals knew it. So we built Bule to put it in every traveller's pocket: one quick check before you pay, so you can stop worrying about being ripped off and get back to enjoying the trip.</p>
       <p><b>How we built it.</b> Bule is a small web app, so it opens straight from bule.life and keeps working when you lose signal on a beach or a mountain. It's built for the moment you're standing at the stall: pick what you're buying, type what they asked, and get an answer in a second, along with what to say in the local language.</p>
       <p><b>Where the prices come from.</b> Each price starts as our best estimate, marked "Sample". Local scouts then check it on the ground (see Scouts at the bottom of the page). Once enough travellers have added what they paid, their prices take over.</p>
-      <p><b>Our partners.</b> Some local businesses recommend Bule to their guests, and in return we show them under "Partners" in their city. It's free for them, and partners never change our prices. Run a business that travellers use? <a class="link" href="mailto:hello@bule.life?subject=Bule%20partners">Become a partner</a></p>
+      <p><b>Our partners.</b> Some local businesses recommend Bule to their guests, and in return we show them under "Partners" in their city. A basic listing is free for them. Featured listings sit at the top with a photo, and are always marked. Partners never change our prices. Run a business that travellers use? <a class="link" href="mailto:hello@bule.life?subject=Bule%20partners">Become a partner</a></p>
       <p><b>Who we are.</b> Bule is made in the UK by Betttech Global Ventures (BGV) Limited. Questions, ideas or a price that looks wrong? <a class="link" href="mailto:hello@bule.life?subject=Bule">Drop us an email</a>.</p>
     </div>
   </div>
@@ -360,6 +366,7 @@
     <div class="prose">
       <p><b>Without an account,</b> Bule makes a random ID for this phone. It isn't linked to your name, and we can't tell who you are from it.</p>
       <p><b>Usage counts.</b> To see how Bule is used, it records things like opening the app, choosing a city, checking a price and whether that price was fair. It doesn't record the price you typed or where you are.</p>
+      <p><b>Your starting city.</b> The first time you open Bule, it picks a city from your phone's time zone. That happens on your phone. Bule records which city it guessed, like any other city choice, and never your location.</p>
       <p><b>Google Analytics</b> also counts visits to this website, using a cookie. Google sees roughly which country you're in and what kind of phone you use, but not your name or the prices you check.</p>
       <p><b>PostHog</b> (in the EU) gets the same usage counts, linked to this phone's random ID, so we can see which parts of Bule help people. It uses no cookie and never sees the prices you type, your name or your email. Untick the box below to turn off Google Analytics and PostHog.</p>
       <p><b>Prices you add</b> are shared with other travellers without your name. They're only shown as part of a range, never one by one.</p>
@@ -369,6 +376,15 @@
       <p><label class="check"><input type="checkbox" id="usage-on"> Send anonymous usage counts</label></p>
     </div>
   </div>
+</dialog>
+
+<!-- "Show my offer": the counter-offer, full screen, to hold up to the driver or seller. Tap anywhere to close. -->
+<dialog class="offer-card" id="offer-card" aria-label="My offer">
+  <p class="offer-num" id="offer-num"></p>
+  <p class="offer-cur" id="offer-cur"></p>
+  <p class="offer-say" id="offer-say" hidden></p>
+  <p class="offer-means" id="offer-means" hidden></p>
+  <button class="offer-close" type="button">Tap anywhere to close</button>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

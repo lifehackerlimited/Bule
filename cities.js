@@ -1297,8 +1297,9 @@ const CITIES = {
 };
 
 // Businesses that recommend Bule, shown under "Partners". From data/partners.csv.
+// featured: true marks a paid listing, shown first with its photo when FEATURED_PARTNERS is on in config.js.
 const PARTNERS = {
   lombok: [
-    { name: "Ashtari", what: "Yoga studio and slow food restaurant in Kuta", line: "Yoga classes, slow food made with local ingredients, and ocean views from a hilltop above Kuta.", link: "https://www.ashtarilombok.com/?utm_source=bule&utm_medium=partner" },
+    { name: "Ashtari", what: "Yoga studio and slow food restaurant in Kuta", line: "Yoga classes, slow food made with local ingredients, and ocean views from a hilltop above Kuta.", link: "https://www.ashtarilombok.com/?utm_source=bule&utm_medium=partner", featured: true, photo: "https://static.wixstatic.com/media/5adbf8_db1da49c38374018b72b154e8f0459e7~mv2.jpg/v1/fill/w_900,h_400,al_c,q_80/photo.jpg", about: "Yoga classes, retreats, a slow food restaurant, holistic therapies and ocean-view rooms on a hilltop above Kuta. A calm place to spend a morning or a whole day." },
   ],
 };

@@ -30,3 +30,8 @@ const AFFILIATES = {
 
 // Bule's sister app, for planning the trip before you go. Leave it empty to hide the link.
 const MTP_URL = "https://mrtravelpants.co.uk/?utm_source=bule&utm_medium=app";
+
+// Paid featured partner listings: top of "Partners", with a photo, a longer description and a deal code,
+// marked "Featured: paid listing". Off until the paid tier starts: while it's false, a row marked featured in
+// data/partners.csv shows as an ordinary free listing. Featured listings never change any prices or verdicts.
+const FEATURED_PARTNERS = true;

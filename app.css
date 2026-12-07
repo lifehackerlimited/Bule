@@ -384,3 +384,46 @@ main { padding-bottom: calc(var(--safe-b) + var(--s5)); }  /* less empty space u
 /* The empty "How much?" card was taller than it needed to be. Still tall enough that the keypad barely moves on the first digit. */
 .verdict { min-height: 9.5rem; }
 .verdict[data-state="empty"] { justify-content: center; }
+
+/* ---------- "We guessed Lombok. Change city", on a phone that hasn't picked a city ---------- */
+.guess {
+  margin: 0; display: flex; align-items: center; gap: var(--s3);
+  background: var(--deep); border: 1px solid var(--rim); border-radius: 14px; padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  font-size: 0.9375rem;
+}
+.guess button.link { color: var(--paper); font-size: inherit; margin-right: auto; }
+.guess .x { flex: none; width: 2rem; height: 2rem; font-size: 1.25rem; }
+
+/* ---------- "Show my offer": black on white, to read at arm's length in sunlight ---------- */
+dialog.offer-card {
+  border: 0; margin: 0; padding: calc(var(--safe-t) + var(--s4)) var(--s4) calc(var(--safe-b) + var(--s4));
+  width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  background: #FFFFFF; color: #000000; text-align: center; cursor: pointer; overflow: hidden;
+}
+dialog.offer-card[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); }
+.offer-card p { margin: 0; max-width: 100%; }
+.offer-num {
+  font: 900 20vw/1 var(--font); font-variation-settings: "CASL" 0, "MONO" 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.04em; white-space: nowrap;
+}
+.offer-cur { font: 800 clamp(1.5rem, 7vw, 3rem)/1.1 var(--font); }
+.offer-say { font: 800 clamp(1.75rem, 8vw, 3.5rem)/1.15 var(--font); margin-top: var(--s5) !important; overflow-wrap: anywhere; }
+.offer-means { font-size: 1rem; color: #444444; }
+.offer-close {
+  all: unset; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + var(--s4));
+  font-size: 0.875rem; color: #444444; white-space: nowrap; cursor: pointer; padding: var(--s1) var(--s2); border-radius: 6px;
+}
+.offer-close:focus-visible { outline: 3px solid #000000; outline-offset: 4px; }
+
+/* ---------- Featured partners: a paid listing, with a photo, marked as paid. Free listings are unchanged. ---------- */
+.partner.featured { box-shadow: inset 0 0 0 1px var(--high); overflow: hidden; }
+.partner.featured .photo {
+  display: block; width: calc(100% + 2 * var(--s4)); max-width: none; height: 9rem; object-fit: cover;
+  margin: calc(-1 * var(--s3)) calc(-1 * var(--s4)) var(--s3);
+}
+.partner.featured .tag {
+  display: inline-block; font-size: 0.75rem; font-weight: 800; color: #2A1A00; background: var(--high);
+  border-radius: 999px; padding: 0.1rem 0.55rem; margin-bottom: var(--s1);
+}
+.partner.featured .deal { display: block; margin-top: var(--s2); font-size: 0.9375rem; }
+.partner.featured .deal b { font-variation-settings: "CASL" 0, "MONO" 1; letter-spacing: 0.04em; border: 1px dashed var(--muted); border-radius: 6px; padding: 0.05rem 0.4rem; }
