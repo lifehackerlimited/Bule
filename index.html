@@ -74,6 +74,13 @@
       <button class="link" type="button" id="guess-change" aria-haspopup="dialog">Change city</button>
       <button class="x" type="button" id="guess-x" aria-label="Keep this city and hide this message">&times;</button>
     </p>
+    <!-- "This trip: £18.40 saved", once a trip has a saving (see trips.js). Savings stay on this phone. -->
+    <p class="guess trip" id="trip" hidden>
+      <span id="trip-text"></span>
+      <button class="link" type="button" id="trip-share">Share my trip</button>
+      <button class="link" type="button" id="trip-new">New trip</button>
+      <button class="x" type="button" id="trip-x" aria-label="Hide this message" hidden>&times;</button>
+    </p>
     <button class="item-btn" type="button" id="item-btn" aria-haspopup="dialog">
       <span class="item-nm" id="item-nm"></span>
       <span class="item-sub" id="item-sub"></span>
@@ -85,6 +92,9 @@
       <span class="entry-cur" id="entry-cur"></span>
       <span class="entry-home" id="entry-home"></span>
     </div>
+    <!-- After "I paid" on a price that was a bit high or way over: one gentle line, at most once per checked price. -->
+    <p class="nudge" id="nudge" role="status" hidden>Paid less after haggling? <button class="link" type="button" id="nudge-edit">Type what you paid</button> to count your saving.
+      <button class="x" type="button" id="nudge-x" aria-label="Hide this message">&times;</button></p>
 
     <div class="verdict" id="verdict" data-state="empty" aria-live="polite">
       <p class="word" id="word">How much?</p>
@@ -366,10 +376,11 @@
     <div class="prose">
       <p><b>Without an account,</b> Bule makes a random ID for this phone. It isn't linked to your name, and we can't tell who you are from it.</p>
       <p><b>Usage counts.</b> To see how Bule is used, it records things like opening the app, choosing a city, checking a price and whether that price was fair. It doesn't record the price you typed or where you are.</p>
+      <p><b>Your savings.</b> When you check a price and then record a lower price with "I paid", Bule works out what you saved, on this phone, and keeps it there. Usage counts only get a rough band, like "1 to 5 dollars", never the amount or the prices.</p>
       <p><b>Your starting city.</b> The first time you open Bule, it picks a city from your phone's time zone. That happens on your phone. Bule records which city it guessed, like any other city choice, and never your location.</p>
       <p><b>Google Analytics</b> also counts visits to this website, using a cookie. Google sees roughly which country you're in and what kind of phone you use, but not your name or the prices you check.</p>
       <p><b>PostHog</b> (in the EU) gets the same usage counts, linked to this phone's random ID, so we can see which parts of Bule help people. It uses no cookie and never sees the prices you type, your name or your email. Untick the box below to turn off Google Analytics and PostHog.</p>
-      <p><b>Prices you add</b> are shared with other travellers without your name. They're only shown as part of a range, never one by one.</p>
+      <p><b>Prices you add</b> are shared with other travellers without your name. In the app they're only shown as part of a range. Bule's social posts may also show a recent price on its own, as the city, item, price and day, never with anything that could identify you or your phone.</p>
       <p><b>If you sign in,</b> we keep your email address, your name if you give it, and when you signed up. We link your usage to your account so we know how many people use Bule. We don't sell or share any of this.</p>
       <p><b>To delete your account,</b> sign in and choose Delete my account, or email <a class="link" href="mailto:hello@bule.life?subject=Bule%20privacy">hello@bule.life</a>.</p>
       <p><a class="link" href="/privacy/">Full privacy policy</a></p>
@@ -392,6 +403,7 @@
 <script src="config.js"></script>
 <script src="cities.js"></script>
 <script src="account.js"></script>
+<script src="trips.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

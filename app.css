@@ -427,3 +427,14 @@ dialog.offer-card[open] { display: flex; flex-direction: column; align-items: ce
 }
 .partner.featured .deal { display: block; margin-top: var(--s2); font-size: 0.9375rem; }
 .partner.featured .deal b { font-variation-settings: "CASL" 0, "MONO" 1; letter-spacing: 0.04em; border: 1px dashed var(--muted); border-radius: 6px; padding: 0.05rem 0.4rem; }
+
+/* ---------- "This trip: £18.40 saved", on the home page once a trip has a saving ---------- */
+.guess.trip { flex-wrap: wrap; row-gap: var(--s1); }
+.guess.trip #trip-text { margin-right: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.guess.trip button.link { margin-right: 0; }
+.guess.trip #trip-new { color: var(--muted); }
+
+/* ---------- "Paid less after haggling?", after "I paid" on a price that was high ---------- */
+.nudge { margin: 0; font-size: 0.9375rem; color: var(--muted); }
+.nudge button.link { color: var(--paper); font-size: inherit; padding: 0; }
+.nudge .x { width: 1.75rem; height: 1.75rem; font-size: 1.125rem; vertical-align: middle; margin-left: var(--s1); color: var(--paper); }

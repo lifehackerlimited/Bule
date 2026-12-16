@@ -80,6 +80,28 @@
   try { reports = JSON.parse(localStorage.getItem(REPORTS)) || []; } catch {}
   const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(REPORTS, JSON.stringify(reports)); };
 
+  // ---------- savings and trips (the rules are in trips.js) ----------
+  // Kept on this phone only, like the prices you add. A saving is stored on its "I paid" record in `reports`
+  // (in the city's own money), so "Remove my prices for this city" removes those savings too.
+  // `checks` are recent checked prices waiting for an "I paid", `trip` is the trip now, and `ended` the last one.
+  const TRIP = "bule.trip.v1";
+  let trip = null, ended = null, checks = [];
+  try { ({ trip = null, ended = null, checks = [] } = JSON.parse(localStorage.getItem(TRIP)) || {}); } catch {}
+  let suggest = null; // a trip that just ended (30 days with no activity), offered as a card once
+  const saveTrip = () => { try { localStorage.setItem(TRIP, JSON.stringify({ trip, ended, checks })); } catch {} };
+  function endTrip(old) {
+    if (!old) return;
+    const done = { ...old, end: old.last };
+    // Only a trip that saved something gets a card. It's offered once: on screen now, never on a later open.
+    if (BuleTrips.savings(reports, done) > 0) ended = suggest = done;
+  }
+  // A check or a payment in `id`: it joins the trip (adding the city if it's new), or after 30 quiet days starts a new one.
+  function tripActivity(id, now) {
+    const r = BuleTrips.touch(trip, id, now);
+    endTrip(r.ended); trip = r.trip;
+  }
+  if (BuleTrips.expired(trip, Date.now())) { endTrip(trip); trip = null; saveTrip(); }
+
   // ---------- shared prices (see config.js) ----------
   const STATS = "bule.stats.v1", OUTBOX = "bule.outbox.v1", DEVICE = "bule.device.v1";
   const sharing = typeof SHARING !== "undefined" && SHARING.url && SHARING.anonKey;
@@ -87,7 +109,8 @@
   let stats = {};   // "city/item" -> { n, p25, median, p75, last_at }
   let outbox = [];  // prices waiting to be sent, kept until we're online
   try { stats = JSON.parse(localStorage.getItem(STATS)) || {}; } catch {}
-  try { outbox = JSON.parse(localStorage.getItem(OUTBOX)) || []; } catch {}
+  // A price held back by the "Paid less?" nudge when the app was closed goes as it is now (see releaseHeld).
+  try { outbox = BuleTrips.release(JSON.parse(localStorage.getItem(OUTBOX)) || []); } catch {}
   let device = localStorage.getItem(DEVICE);
   if (!device) {
     device = crypto.randomUUID ? crypto.randomUUID()
@@ -111,15 +134,23 @@
   // Usage counts, through account.js. Only what happened, never the price typed.
   const track = (event, extra) => window.BuleAccount && BuleAccount.track(event, extra);
   // Counts a price check once the keypad has been left alone for a moment, so each digit isn't a check.
-  let checkTimer = null, lastChecked = "";
+  // The same settled check is kept on the phone as a possible quote for "I paid", and counted in the trip.
+  let checkTimer = null, lastChecked = "", justPaid = "";
   function trackCheck(it, verdict) {
     clearTimeout(checkTimer);
     if (!verdict) return;
-    const key = `${state.city}/${it.id}/${digits}`;
+    const key = `${state.city}/${it.id}/${digits}`, cityId = state.city, price = Number(digits);
+    if (key !== justPaid) justPaid = "";
     checkTimer = setTimeout(() => {
       if (key === lastChecked) return;
       lastChecked = key;
-      track("check", { city_id: state.city, item_id: it.id, detail: verdict });
+      track("check", { city_id: cityId, item_id: it.id, detail: verdict });
+      // The price just recorded with "I paid" is still on the keypad: that's not a new quote.
+      if (key === justPaid) return;
+      const now = Date.now();
+      checks = BuleTrips.addCheck(checks, { city: cityId, item: it.id, price, at: now });
+      tripActivity(cityId, now); trip.checks++;
+      saveTrip(); renderTrip();
     }, 2500);
   }
 
@@ -136,11 +167,16 @@
   const sameMoney = () => city().cur === state.home;
   const local = (v) => `${num(v)} ${city().unit}`;
   const range = (it) => `${num(it.low)} to ${num(it.high)} ${city().unit}`;
-  const home = (v) => {
-    const amt = v * city().toUSD * HOME[state.home];
+  const homeFmt = (amt) => {
     const d = amt < 20 ? 2 : 0;
     return new Intl.NumberFormat("en-GB", { style: "currency", currency: state.home, minimumFractionDigits: d, maximumFractionDigits: d }).format(amt);
   };
+  const home = (v) => homeFmt(v * city().toUSD * HOME[state.home]);
+  // An amount from any city (like a trip's savings) in your own money, the same way as "About £3.20".
+  const homeAmt = (v, id) => { const c = CITIES[id] || city(); return c.cur === state.home ? v : v * c.toUSD * HOME[state.home]; };
+  const homeIn = (v, id) => homeFmt(homeAmt(v, id));
+  // A trip's savings in your money: each city's savings converted, then added up.
+  const tripAmount = (t) => Object.entries(BuleTrips.savedByCity(reports, t)).reduce((s, [id, v]) => s + homeAmt(v, id), 0);
   const roundTo = (v) => { const s = city().step; return Math.max(s, Math.round(Math.round(v / s) * s * 100) / 100); };
 
   // ---------- the verdict ----------
@@ -180,6 +216,7 @@
     renderPad();
     renderList();
     renderCheck();
+    renderTrip();
   }
 
   // "What to say" shows the first TOP_PHRASES, and the rest under "Show all".
@@ -319,6 +356,7 @@
   function selectItem(id) {
     settleGuess("kept");
     state.item[state.city] = id;
+    releaseHeld();
     if (city().items.findIndex(i => i.id === id) >= TOP) showAll = true; // so the chosen item is in the list
     save(); renderList(); renderCheck();
   }
@@ -429,13 +467,14 @@
     if (id === state.city) return;
     settleGuess("changed", id);
     state.city = id; digits = ""; lastVerdict = "empty"; showAll = false; allPhrases = false;
+    releaseHeld();
     $("add-msg").textContent = "";
     save(); renderCity();
     track("city", { city_id: id });
   }
   $("guess-change").addEventListener("click", (e) => openPicker("city", e.currentTarget));
   $("guess-x").addEventListener("click", () => settleGuess("kept"));
-  $("home").addEventListener("change", (e) => { state.home = e.target.value; save(); renderList(); renderCheck(); });
+  $("home").addEventListener("change", (e) => { state.home = e.target.value; save(); renderList(); renderCheck(); renderTrip(); });
   $("prices").addEventListener("click", (e) => {
     const row = e.target.closest(".row"); if (!row) return;
     selectItem(row.dataset.id);
@@ -450,29 +489,89 @@
   });
   // A photo that can't load, like with no signal, is dropped, and the listing shows without it.
   $("partners").addEventListener("error", (e) => { if (e.target.matches("img.photo")) e.target.remove(); }, true);
+  // ---------- "Paid less after haggling?" ----------
+  // Tapping "I paid" on a price Bule called a bit high or way over usually means the quote was paid as asked,
+  // or the lower price wasn't typed. One gentle line, at most once per checked price, offers to type the real one.
+  // It never blocks: the payment is saved as usual, and a lower price typed next replaces it (see `amend`).
+  // While the line is up, that payment's shared price waits in the outbox marked `hold`, so a quoted price that's
+  // then corrected never reaches the shared table. It's sent as it is when the line is dismissed, they move to
+  // another item or city, or pay again without correcting it, or on the next open if the app is closed first.
+  let amend = null;            // { city, item, quote, at, held }: the "I paid" the nudge was shown for
+  const nudged = new Set();    // "city/item/price" already nudged
+  function releaseHeld() {
+    if (amend && amend.held) {
+      outbox = BuleTrips.release(outbox, amend.held);
+      localStorage.setItem(OUTBOX, JSON.stringify(outbox));
+      flush();
+    }
+    amend = null; $("nudge").hidden = true;
+  }
+  $("nudge-x").addEventListener("click", releaseHeld);
+  $("nudge-edit").addEventListener("click", () => {
+    digits = ""; lastVerdict = "empty"; renderCheck();
+    $("entry-wrap").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const k = $("pad").querySelector(".key"); if (k) k.focus({ preventScroll: true });
+  });
   $("add").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!digits) return;
-    const p = Number(digits), it = item();
-    reports.push({ city: state.city, item: it.id, price: p, at: Date.now() });
+    const p = Number(digits), it = item(), now = Date.now(), payKey = `${state.city}/${it.id}/${digits}`;
+    // After the "Paid less?" nudge: the earlier "I paid" was the quoted price, so this lower one replaces it,
+    // and the quoted price is the quote. Otherwise this is a payment of its own.
+    let fixQuote = null;
+    if (amend && amend.city === state.city && amend.item === it.id && p < amend.quote) {
+      fixQuote = amend.quote;
+      reports = reports.filter(r => r.at !== amend.at);
+      // The quoted price was held back, so it's dropped and only the corrected price is shared.
+      outbox = outbox.filter(o => o !== amend.held);
+      localStorage.setItem(OUTBOX, JSON.stringify(outbox));
+      amend = null; $("nudge").hidden = true;
+    } else releaseHeld(); // anything else: the earlier payment stands, and is sent as it is
+    // A saving only from a real pair: a price checked earlier for this item, and this lower one paid (trips.js).
+    const quote = fixQuote || BuleTrips.quoteFor(checks, state.city, it.id, p, now), saved = BuleTrips.saving(quote, p);
+    checks = BuleTrips.useChecks(checks, state.city, it.id);
+    justPaid = `${state.city}/${it.id}/${digits}`;
+    tripActivity(state.city, now);
+    reports.push(saved > 0 ? { city: state.city, item: it.id, price: p, at: now, quote, saved } : { city: state.city, item: it.id, price: p, at: now });
+    saveTrip();
+    // "Paid less?" when the price paid was a bit high or way over and saved nothing, once per checked price.
+    const v = judge(it, p);
+    const nudge = !(saved > 0) && (v.state === "high" || v.state === "over") && !nudged.has(payKey);
+    let heldEntry = null;
     // Prices far outside the range are probably typos, so they're kept on this phone but not shared.
     const plausible = p >= it.low / 10 && p <= it.high * 10;
     if (sharing && plausible) {
-      outbox.push({ city_id: state.city, item_id: it.id, price: p, currency: city().cur, device_id: device });
+      const entry = { city_id: state.city, item_id: it.id, price: p, currency: city().cur, device_id: device };
+      if (nudge) { entry.hold = true; heldEntry = entry; }
+      outbox.push(entry);
       localStorage.setItem(OUTBOX, JSON.stringify(outbox));
     }
     save(); renderList(); renderCheck();
     $("add-msg").textContent = sharing && !plausible
       ? "That's far from the usual range, so it's saved on this phone but not shared. Check for a missing or extra zero." : "";
     const n = reports.length;
-    toast(n === 1 ? `Thanks! Your first price is in. It helps every traveller who checks this price in ${city().name}.`
-      : `Thanks! That's ${n} prices you've added. Each one makes Bule more accurate for the next traveller.`, 4000);
+    if (saved > 0) {
+      toast(`Thanks! You saved ${homeIn(saved, state.city)} on that. ${homeFmt(tripAmount(trip))} this trip.`, 5000);
+      // Google Analytics gets a rough band in dollars only, never the amount, the item or the prices.
+      if (typeof gtag === "function") gtag("event", "trip_saving", { bucket: BuleTrips.bucket(saved * city().toUSD) });
+    } else {
+      toast(n === 1 ? `Thanks! Your first price is in. It helps every traveller who checks this price in ${city().name}.`
+        : `Thanks! That's ${n} prices you've added. Each one makes Bule more accurate for the next traveller.`, 4000);
+    }
+    if (nudge) {
+      nudged.add(payKey);
+      amend = { city: state.city, item: it.id, quote: p, at: now, held: heldEntry };
+      $("nudge").hidden = false;
+    }
+    renderTrip();
     track("price_added", { city_id: state.city, item_id: it.id });
     flush();
   });
   $("clear").addEventListener("click", () => {
+    if (reports.some(r => r.city === state.city && r.saved > 0) &&
+      !confirm(`Remove your prices for ${city().name} from this phone? The savings you recorded in ${city().name} are removed too, and come off your trip total.`)) return;
     reports = reports.filter(r => r.city !== state.city);
-    save(); renderList(); renderCheck();
+    save(); renderList(); renderCheck(); renderTrip();
     toast(`Removed your prices for ${city().name}`);
   });
 
@@ -483,17 +582,18 @@
 
   let flushing = false;
   async function flush() {
-    if (!sharing || flushing || !outbox.length || !navigator.onLine) return;
+    // Held prices (see releaseHeld) stay in the outbox and wait.
+    if (!sharing || flushing || !BuleTrips.sendable(outbox).length || !navigator.onLine) return;
     flushing = true;
     try {
-      const batch = outbox.slice(0, 20);
+      const batch = BuleTrips.sendable(outbox).slice(0, 20);
       const res = await api("price_reports", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(batch) });
       // 4xx means the server rejected them (bad data or the daily limit), so drop them rather than retry forever.
       if (res.ok || (res.status >= 400 && res.status < 500)) {
-        outbox = outbox.slice(batch.length);
+        outbox = outbox.filter(o => !batch.includes(o));
         localStorage.setItem(OUTBOX, JSON.stringify(outbox));
         if (res.ok) loadStats();
-        if (outbox.length) setTimeout(() => { flushing = false; flush(); }, 0);
+        if (BuleTrips.sendable(outbox).length) setTimeout(() => { flushing = false; flush(); }, 0);
       }
     } catch {} // offline or server down: try again later
     finally { flushing = false; }
@@ -608,37 +708,39 @@
   // ---------- share a verdict ----------
   const shareUrl = (it) => `https://bule.life/?city=${state.city}&item=${it.id}`;
   // A picture of the verdict for stories and chats: the colours match the verdict on screen.
-  function verdictCard(it, q, v) {
+  // The picture cards (a verdict, or a trip) share the size, the colours and the "Bule" at the top. `paint` draws the rest.
+  function card(paint) {
     const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
     const col = (n) => css.getPropertyValue(n).trim();
-    const bg = { fair: col("--fair"), high: col("--high"), over: col("--over"), cheap: col("--cheap") }[v.state] || col("--deep");
-    const ink = { fair: "#062114", high: "#2A1A00", over: "#250500", cheap: "#071631" }[v.state] || col("--paper");
     const font = (w, px) => `${w} ${px}px Recursive, "Avenir Next", system-ui, sans-serif`;
     g.fillStyle = col("--night"); g.fillRect(0, 0, W, H);
     g.fillStyle = col("--paper"); g.font = font(900, 64); g.fillText("Bule", 80, 140);
-    g.fillStyle = col("--muted"); g.font = font(500, 40); g.fillText(`${it.name} in ${city().name}`, 80, 260);
-    g.fillStyle = col("--paper"); g.font = font(800, 120); g.fillText(`${num(q)} ${city().unit}`, 80, 400);
-    g.fillStyle = bg; g.beginPath(); g.roundRect(60, 470, W - 120, 520, 48); g.fill();
-    g.fillStyle = ink; g.font = font(1000, 150); g.fillText(v.word, 120, 680);
-    g.font = font(600, 46);
-    const words = `Usually ${range(it)}.`.split(" "); let line = "", y = 800;
-    for (const w of words) { if (g.measureText(line + w).width > W - 240) { g.fillText(line, 120, y); line = ""; y += 62; } line += w + " "; }
-    g.fillText(line, 120, y);
-    g.fillStyle = col("--paper"); g.font = font(700, 52); g.fillText("Check your price before you pay", 80, 1150);
-    g.fillStyle = col("--fair"); g.font = font(800, 52); g.fillText("bule.life", 80, 1230);
+    paint(g, { W, H, col, font });
     return new Promise(r => cv.toBlob(r, "image/png"));
   }
-  $("share").addEventListener("click", async () => {
-    const it = item(), q = Number(digits), v = q && judge(it, q);
-    if (!v) return;
-    const text = `Quoted ${local(q)} for ${it.name.charAt(0).toLowerCase() + it.name.slice(1)} in ${city().name}. Bule says: ${v.word} (usually ${range(it)})`;
-    const url = shareUrl(it);
-    if (typeof gtag === "function") gtag("event", "share", { method: "verdict", city_id: state.city, item_id: it.id, verdict: v.state });
+  function verdictCard(it, q, v) {
+    return card((g, { W, col, font }) => {
+      const bg = { fair: col("--fair"), high: col("--high"), over: col("--over"), cheap: col("--cheap") }[v.state] || col("--deep");
+      const ink = { fair: "#062114", high: "#2A1A00", over: "#250500", cheap: "#071631" }[v.state] || col("--paper");
+      g.fillStyle = col("--muted"); g.font = font(500, 40); g.fillText(`${it.name} in ${city().name}`, 80, 260);
+      g.fillStyle = col("--paper"); g.font = font(800, 120); g.fillText(`${num(q)} ${city().unit}`, 80, 400);
+      g.fillStyle = bg; g.beginPath(); g.roundRect(60, 470, W - 120, 520, 48); g.fill();
+      g.fillStyle = ink; g.font = font(1000, 150); g.fillText(v.word, 120, 680);
+      g.font = font(600, 46);
+      const words = `Usually ${range(it)}.`.split(" "); let line = "", y = 800;
+      for (const w of words) { if (g.measureText(line + w).width > W - 240) { g.fillText(line, 120, y); line = ""; y += 62; } line += w + " "; }
+      g.fillText(line, 120, y);
+      g.fillStyle = col("--paper"); g.font = font(700, 52); g.fillText("Check your price before you pay", 80, 1150);
+      g.fillStyle = col("--fair"); g.font = font(800, 52); g.fillText("bule.life", 80, 1230);
+    });
+  }
+  // Shares a picture card where the phone can, with the text and link. Otherwise copies the text.
+  async function sendShare(text, url, makeCard) {
     try {
       if (navigator.share) {
         let files = [];
-        try { const blob = await verdictCard(it, q, v); if (blob) files = [new File([blob], "bule.png", { type: "image/png" })]; } catch {}
+        try { const blob = await makeCard(); if (blob) files = [new File([blob], "bule.png", { type: "image/png" })]; } catch {}
         const data = files.length && navigator.canShare && navigator.canShare({ files }) ? { text: `${text} ${url}`, files } : { text, url };
         await navigator.share(data);
       } else {
@@ -646,6 +748,64 @@
         toast("Copied. Paste it into a chat or a post.");
       }
     } catch (e) { if (e && e.name !== "AbortError") toast("Couldn't share that. Try again."); }
+  }
+  $("share").addEventListener("click", () => {
+    const it = item(), q = Number(digits), v = q && judge(it, q);
+    if (!v) return;
+    const text = `Quoted ${local(q)} for ${it.name.charAt(0).toLowerCase() + it.name.slice(1)} in ${city().name}. Bule says: ${v.word} (usually ${range(it)})`;
+    if (typeof gtag === "function") gtag("event", "share", { method: "verdict", city_id: state.city, item_id: it.id, verdict: v.state });
+    sendShare(text, shareUrl(it), () => verdictCard(it, q, v));
+  });
+
+  // ---------- "This trip: £18.40 saved", and the trip card ----------
+  // The line shows once the trip has any saving. A trip that just ended (30 days with no activity) is offered
+  // instead, once, with an × to dismiss it. The rules for savings and trips are in trips.js.
+  const tripSaved = (t) => (t ? tripAmount(t) : 0);
+  // Each saving came from a check, so the count is never below the number of savings.
+  const tripChecks = (t) => Math.max(t.checks || 0, BuleTrips.savings(reports, t));
+  const tripNames = (t) => BuleTrips.cities(t).map(id => (CITIES[id] || {}).name || id);
+  const tripShown = () => (suggest && tripSaved(suggest) > 0 ? suggest : trip && tripSaved(trip) > 0 ? trip : null);
+  function renderTrip() {
+    if (suggest && !(tripSaved(suggest) > 0)) suggest = null;
+    const t = tripShown();
+    $("trip").hidden = !t;
+    if (!t) return;
+    const saved = homeFmt(tripSaved(t));
+    $("trip-text").textContent = t === trip ? `This trip: ${saved} saved` : `Your last trip: ${saved} saved`;
+    $("trip-new").hidden = t !== trip;
+    $("trip-x").hidden = t !== suggest;
+  }
+  function tripCard(t) {
+    const head = BuleTrips.title(tripNames(t)), n = tripChecks(t);
+    return card((g, { W, col, font }) => {
+      // Shrinks a line until it fits across the card.
+      const fit = (text, w, px, max) => { do g.font = font(w, px); while (g.measureText(text).width > max && (px -= 4) > 24); };
+      g.fillStyle = col("--muted"); fit(head, 500, 48, W - 160); g.fillText(head, 80, 260);
+      g.fillStyle = col("--paper"); fit(`${n} ${n === 1 ? "price" : "prices"} checked`, 800, 96, W - 160);
+      g.fillText(`${n} ${n === 1 ? "price" : "prices"} checked`, 80, 390);
+      g.fillStyle = col("--fair"); g.beginPath(); g.roundRect(60, 470, W - 120, 520, 48); g.fill();
+      const amount = homeFmt(tripSaved(t));
+      g.fillStyle = "#062114"; fit(amount, 1000, 200, W - 240); g.fillText(amount, 120, 720);
+      g.font = font(700, 64); g.fillText("saved this trip", 120, 850);
+      // "Paid fair prices with Bule · bule.life", with bule.life in green like the verdict card.
+      const a = "Paid fair prices with Bule · ", b = "bule.life";
+      fit(a + b, 700, 56, W - 160);
+      g.fillStyle = col("--paper"); g.fillText(a, 80, 1200);
+      g.fillStyle = col("--fair"); g.fillText(b, 80 + g.measureText(a).width, 1200);
+    });
+  }
+  $("trip-share").addEventListener("click", () => {
+    const t = tripShown(); if (!t) return;
+    const names = tripNames(t), n = tripChecks(t), ids = BuleTrips.cities(t);
+    const where = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} & ${names[1]}` : `${names.length} cities`;
+    if (typeof gtag === "function") gtag("event", "share_trip", { placement: t === suggest ? "trip_end" : "home" });
+    const text = `I saved ${homeFmt(tripSaved(t))} in ${where}, with ${n} ${n === 1 ? "price" : "prices"} checked. Paid fair prices with Bule ·`;
+    sendShare(text, `https://bule.life/?city=${ids[ids.length - 1]}`, () => tripCard(t));
+  });
+  $("trip-x").addEventListener("click", () => { suggest = null; renderTrip(); });
+  $("trip-new").addEventListener("click", () => {
+    if (!confirm("Start a new trip? The savings total starts again from zero. Your prices stay on this phone.")) return;
+    trip = null; suggest = null; saveTrip(); renderTrip();
   });
 
   // ---------- booking links (see AFFILIATES in config.js) ----------
