@@ -4,6 +4,7 @@
   // so scouts can keep working in markets with no connection.
   // CITIES comes from cities.js, SHARING from config.js.
   const $ = (id) => document.getElementById(id);
+  const store = BuleSafe.store; // the phone's storage, but it never throws (safe.js)
   const ME = "bule.scout.v1", SENT = "bule.scout.sent.v1";
   const ready = typeof SHARING !== "undefined" && SHARING.url && SHARING.anonKey;
   const base = ready ? SHARING.url.replace(/\/$/, "") : "";
@@ -11,8 +12,8 @@
 
   let me = null;   // { code, name, city_id }
   let sent = [];   // short record of what's been sent, for the progress list
-  try { me = JSON.parse(localStorage.getItem(ME)); } catch {}
-  try { sent = JSON.parse(localStorage.getItem(SENT)) || []; } catch {}
+  try { me = JSON.parse(store.get(ME)); } catch {}
+  try { sent = JSON.parse(store.get(SENT)) || []; } catch {}
 
   const uuid = () => crypto.randomUUID ? crypto.randomUUID()
     : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
@@ -92,7 +93,7 @@
             photo: row.photo_path || "", notes: row.notes,
           }] });
           sent.push({ item_id: row.item_id, place: row.place.toLowerCase(), final_price: row.final_price, at: Date.now() });
-          localStorage.setItem(SENT, JSON.stringify(sent));
+          store.set(SENT, JSON.stringify(sent));
           await queueDel(row.client_id);
         } catch (err) {
           if (!err.status) break; // lost the connection: stop and try again later
@@ -152,7 +153,7 @@
   $("item").addEventListener("change", showItemHint);
 
   function signOut(msg) {
-    me = null; localStorage.removeItem(ME);
+    me = null; store.remove(ME);
     $("code").value = ""; $("code-msg").textContent = msg || "";
     render();
   }
@@ -170,7 +171,7 @@
       if (!rows || !rows.length) { msg.textContent = "That code isn't right. Check it and try again."; return; }
       if (!CITIES[rows[0].city_id]) { msg.textContent = "Your city isn't in the app yet. Contact us."; return; }
       me = { code, name: rows[0].name, city_id: rows[0].city_id };
-      localStorage.setItem(ME, JSON.stringify(me));
+      store.set(ME, JSON.stringify(me));
       msg.textContent = "";
       startWork();
     } catch { msg.textContent = "Couldn't check your code. Try again in a minute."; }

@@ -13,13 +13,13 @@ main.prices { max-width: 44rem; padding-bottom: var(--s6); }
 .crumbs { color: var(--muted); font-size: 0.875rem; }
 .crumbs a { color: var(--muted); }
 .sub { color: var(--muted); margin: 0 0 var(--s4); }
-.scout { color: var(--muted); font-size: 0.875rem; margin: var(--s2) 0 var(--s4); }
+.from { color: var(--muted); font-size: 0.875rem; margin: var(--s2) 0 var(--s4); }
 .card {
   background: var(--deep); border: 1px solid var(--rim); border-radius: 16px;
   padding: var(--s4); margin: 0 0 var(--s3);
 }
 .card p { margin: 0; }
-.card .scout { margin: var(--s2) 0 0; }
+.card .from { margin: var(--s2) 0 0; }
 .range {
   font: 700 clamp(1.75rem, 7vw, 2.25rem)/1.15 var(--font);
   font-variation-settings: "CASL" 0, "MONO" 1; font-variant-numeric: tabular-nums;
@@ -29,7 +29,7 @@ main.prices { max-width: 44rem; padding-bottom: var(--s6); }
 .moves span, .home span { color: var(--muted); }
 .note { color: var(--muted); font-size: 0.8125rem; margin-top: var(--s2) !important; }
 .cta {
-  display: inline-block; margin: var(--s4) 0; padding: var(--s3) var(--s5); border-radius: 999px;
+  display: inline-block; margin: var(--s2) 0 var(--s3); padding: var(--s3) var(--s5); border-radius: 999px;
   background: var(--fair); color: #062114 !important; font-weight: 800; text-decoration: none;
 }
 .cta:hover { filter: brightness(1.08); }
@@ -50,3 +50,12 @@ main.prices { max-width: 44rem; padding-bottom: var(--s6); }
   .phrases { grid-template-columns: 1fr; }
   .phrases dd { margin-bottom: var(--s2); }
 }
+/* "More prices in <city>" on an item page: the name, with its range underneath. The whole row is the link. */
+.more { list-style: none; margin: 0; padding: 0; }
+.more li + li { border-top: 1px solid var(--rim); }
+.more a { display: flex; flex-direction: column; justify-content: center; min-height: 2.75rem; padding: var(--s2) 0; box-sizing: border-box; text-decoration: none; }
+.more span { color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.more .nm { color: var(--paper); font-size: 1rem; text-decoration: underline; text-underline-offset: 2px; }
+/* Lone links get a finger-sized target too. */
+.all a, .prices-foot a:not([href^="mailto"]) { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.prices-foot p { margin: 0; }

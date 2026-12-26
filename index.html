@@ -2,45 +2,34 @@
 <!-- Copyright © 2026 Betttech Global Ventures (BGV) Limited. All rights reserved. See LICENSE. -->
 <html lang="en">
 <head>
-<meta name="p:domain_verify" content="c8fe1f170f64a32d402462ca54057ad1"/>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-DRYF42HMZE"></script>
-<script>
-  // Turned off when "Send anonymous usage counts" is unticked in Privacy.
-  if (localStorage.getItem("bule.usage.off") === "yes") window["ga-disable-G-DRYF42HMZE"] = true;
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  // The address as it arrived, because account.js tidies the utm_ tags out of it before Google's script loads.
-  gtag('config', 'G-DRYF42HMZE', { page_location: location.href });
-  // The same named events go to PostHog, when it's on.
-  var gaGtag = gtag;
-  gtag = function () { gaGtag.apply(this, arguments);
-    if (arguments[0] === "event" && window.posthog && posthog.capture) posthog.capture(arguments[1], arguments[2] || {}); };
-</script>
-<!-- PostHog (EU): product analytics. Off when "Send anonymous usage counts" is unticked in Privacy.
-     No cookies: it keeps nothing on the phone, and uses Bule's own random phone ID (see Privacy). -->
-<script>
-  if (localStorage.getItem("bule.usage.off") !== "yes") {
-    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled getFeatureFlag identify alias set_config".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-    var buleDevice = localStorage.getItem("bule.device.v1");
-    posthog.init("phc_vHxPBKr9iaKeUaeGTABLjJtrGdUstAm78RdgayT6NJpi", {
-      api_host: "https://eu.i.posthog.com",
-      persistence: "memory",              // no cookie, nothing stored
-      autocapture: false,                 // only the events below: never anything typed, like a price
-      disable_session_recording: true,
-      capture_pageview: true,
-      person_profiles: "identified_only",
-      bootstrap: buleDevice ? { distinctID: buleDevice } : undefined
-    });
-    posthog.register({ site: "bule" });
-  }
-</script>
+<!-- These two come first: a browser only looks for the charset in the first 1,024 bytes of the page. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bule</title>
+<meta name="p:domain_verify" content="c8fe1f170f64a32d402462ca54057ad1"/>
+<!-- Storage that can't throw, and addresses made safe for analytics. Loaded first: the scripts below use it. -->
+<script src="safe.js"></script>
+<!-- Google Analytics and PostHog, both without cookies, and off when "Send usage counts" is unticked
+     in Privacy. On the app it also makes the phone's random ID and keeps the tags a first visit arrived with. -->
+<script src="tags.js" data-page="app"></script>
+<!-- The number of cities in the title is checked against data/cities.csv by tools/test_pages.py. -->
+<title>Bule: is that price fair? Taxi, food and market prices in 34 cities</title>
 <meta name="description" content="Tells you whether the price you've been quoted is fair, and what to say next. Works offline.">
+<link rel="canonical" href="https://bule.life/">
+<!-- What a pasted link shows in WhatsApp, Messenger, iMessage and the rest. The app is one page, so every
+     city's link shows this same card. The picture is made by tools/og-image.swift. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bule">
+<meta property="og:title" content="Bule: is that price fair?">
+<meta property="og:description" content="Type the price you were quoted for a taxi, street food or a market stall in 34 cities. Bule says if it's fair, and what to offer. Free, and works offline.">
+<meta property="og:url" content="https://bule.life/">
+<meta property="og:image" content="https://bule.life/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bule: is that price fair?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bule: is that price fair?">
+<meta name="twitter:description" content="Type the price you were quoted for a taxi, street food or a market stall in 34 cities. Bule says if it's fair, and what to offer. Free, and works offline.">
+<meta name="twitter:image" content="https://bule.life/icons/og.png">
 <meta name="theme-color" content="#0A1F18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -49,9 +38,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,MONO@-15..0,300..1000,0..1,0..1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -71,10 +57,13 @@
   <section class="counter">
     <p class="guess" id="guess" hidden>
       <span id="guess-text"></span>
+      <!-- Other Bule cities in the same time zone, like Chiang Mai and Phuket next to Bangkok. -->
+      <span class="alts" id="guess-alts"></span>
       <button class="link" type="button" id="guess-change" aria-haspopup="dialog">Change city</button>
       <button class="x" type="button" id="guess-x" aria-label="Keep this city and hide this message">&times;</button>
     </p>
-    <!-- "This trip: £18.40 saved", once a trip has a saving (see trips.js). Savings stay on this phone. -->
+    <!-- "This trip: £18.40 saved", once a trip has a saving (see trips.js). Savings stay on this phone, and are
+         also saved to the traveller's account when they're signed in (see sync.js). -->
     <p class="guess trip" id="trip" hidden>
       <span id="trip-text"></span>
       <button class="link" type="button" id="trip-share">Share my trip</button>
@@ -88,15 +77,17 @@
     </button>
 
     <div class="entry" id="entry-wrap">
-      <output class="entry-num" id="entry" for="pad">0</output>
+      <span class="entry-num" id="entry">0</span>
       <span class="entry-cur" id="entry-cur"></span>
       <span class="entry-home" id="entry-home"></span>
+      <!-- Before anything is typed: one tap shows an example, for someone who hasn't been quoted a price yet. -->
+      <button class="link try" type="button" id="try" hidden></button>
     </div>
-    <!-- After "I paid" on a price that was a bit high or way over: one gentle line, at most once per checked price. -->
-    <p class="nudge" id="nudge" role="status" hidden>Paid less after haggling? <button class="link" type="button" id="nudge-edit">Type what you paid</button> to count your saving.
-      <button class="x" type="button" id="nudge-x" aria-label="Hide this message">&times;</button></p>
+    <!-- What screen readers hear: the price, the verdict and the advice, once, a moment after typing stops. -->
+    <p class="visually-hidden" id="sr" role="status" aria-live="polite"></p>
 
-    <div class="verdict" id="verdict" data-state="empty" aria-live="polite">
+    <div class="verdict" id="verdict" data-state="empty">
+      <p class="eg" id="eg" hidden>Example. Type your own price.</p>
       <p class="word" id="word">How much?</p>
       <p class="advice" id="advice">Punch in the price they asked for.</p>
       <p class="move" id="move" hidden></p>
@@ -107,7 +98,7 @@
       </p>
     </div>
 
-    <div class="scale">
+    <div class="scale" id="scale" hidden>
       <div class="track" id="track">
         <div class="zones" id="zones" aria-hidden="true"></div>
         <div class="mine-dots" id="mine-dots" aria-hidden="true"></div>
@@ -118,23 +109,38 @@
     </div>
 
     <div class="pad" id="pad" role="group" aria-label="Price keypad"></div>
-    <section class="panel add" aria-labelledby="add-h">
+    <!-- On a phone, when the card above the keypad has haggling numbers, app.js moves the advice and the
+         buttons here, under the keypad, so the number, the verdict and the keys stay on one screen. -->
+    <div class="verdict under" id="verdict-more" data-state="empty" hidden></div>
+    <!-- After "I paid" on a price that was a bit high or way over: one gentle line, at most once per checked price.
+         Under the keypad too, so the keys don't jump when it appears. -->
+    <p class="nudge invite" id="nudge" role="status" hidden><span>Paid less after haggling? <button class="link" type="button" id="nudge-edit">Type what you paid</button> to count your saving.</span>
+      <button class="x" type="button" id="nudge-x" aria-label="Hide this message">&times;</button></p>
+    <!-- Once, after the first verdict: Bule works with no signal from the home screen. Same steps as Install.
+         It sits under the keypad, so the keys don't move under a thumb when it appears. -->
+    <p class="nudge invite" id="invite" hidden><span><span id="invite-before"></span><button class="link" type="button" id="invite-go" aria-haspopup="dialog"></button><span id="invite-after"></span></span>
+      <button class="x" type="button" id="invite-x" aria-label="Hide this message">&times;</button></p>
+    <!-- After a first saving or a second check, once per phone, signed out only: the one reason to make an account. -->
+    <p class="nudge invite" id="keep" role="status" hidden><span>Keep your trip: <button class="link" type="button" id="keep-go" aria-haspopup="dialog">save it to a free account</button></span>
+      <button class="x" type="button" id="keep-x" aria-label="Hide this message">&times;</button></p>
+    <!-- Shown once a price has been typed, so the keypad and the price guide sit higher on a phone. -->
+    <section class="panel add" id="add-panel" aria-labelledby="add-h" hidden>
       <h2 id="add-h">Add what you paid</h2>
       <p class="note" id="add-note"></p>
       <form id="add" novalidate>
         <button class="paid-btn" type="submit" id="paid-btn" disabled>Type a price first</button>
         <p class="msg" id="add-msg" role="status"></p>
-        <button class="link" type="button" id="clear" hidden>Remove my prices for this city</button>
       </form>
     </section>
   </section>
 
   <div class="panels">
     <section class="panel" aria-labelledby="list-h">
-      <h2 id="list-h">Usual prices</h2>
+      <h2 id="list-h">Price guide</h2>
       <p class="note" id="coverage" hidden></p>
       <ul class="prices" id="prices"></ul>
       <button class="link more" type="button" id="more-prices" aria-controls="prices" aria-expanded="false" hidden></button>
+      <button class="link more" type="button" id="clear" hidden>Remove my prices for this city</button>
     </section>
 
     <div class="side">
@@ -164,13 +170,15 @@
         </select>
       </label>
     </p>
-    <p>Prices marked "Sample" haven't been checked yet, so don't rely on them. Exchange rates are approximate and fixed in the app.</p>
+    <p>Prices marked "Our estimate" haven't been checked yet, so treat them as a rough guide. <span id="rates-note">Exchange rates are approximate and fixed in the app.</span></p>
     <p class="links"><button class="link" type="button" data-about>About Bule</button>
       <button class="link" type="button" data-welcome>How Bule works</button>
+      <a class="link" href="/prices/">Prices by city</a>
       <button class="link" type="button" id="partners-link" hidden>Partners</button>
       <button class="link" type="button" data-sheet="scouts">Scouts</button>
       <button class="link" type="button" id="useful-link" hidden>Travel</button>
       <a class="link" href="mailto:hello@bule.life?subject=Bule">Contact</a>
+      <button class="link" type="button" id="acct-link" data-account aria-haspopup="dialog" hidden>Sign in</button>
       <button class="link" type="button" data-privacy>Privacy</button>
       <a class="link" href="/terms/">Terms</a>
       <a class="link" data-tip data-tip-link target="_blank" rel="noopener" hidden>Leave a tip</a></p>
@@ -240,7 +248,8 @@
       <button class="x" type="button" id="install-x" aria-label="Close">&times;</button>
     </div>
     <ol class="steps" id="install-steps"></ol>
-    <p class="note">After that, open Bule from your home screen. It works with no signal.</p>
+    <p class="note" id="install-note">After that, open Bule from your home screen. It works with no signal.</p>
+    <button class="chip copy" type="button" id="install-copy" hidden>Copy the link</button>
   </div>
 </dialog>
 
@@ -251,12 +260,15 @@
       <button class="x" type="button" id="account-x" aria-label="Close">&times;</button>
     </div>
     <div id="acc-out">
-      <p class="note" id="acc-intro">You don't need an account to use Bule. Signing in improves your experience, lets us know who's using it, and means we can tell you about the new cities we support.</p>
+      <!-- account.js writes this. It only promises to keep prices and savings once it knows the account can (see sync.js). -->
+      <p class="note" id="acc-intro">You don't need an account to use Bule.</p>
       <button class="google-btn" type="button" id="acc-google" hidden>
         <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
         Continue with Google
       </button>
       <p class="or" id="acc-or" hidden><span>or</span></p>
+      <!-- Inside Instagram, Facebook or TikTok's own browser Google refuses to sign anyone in, so the button is hidden and this says why. -->
+      <p class="note" id="acc-inapp" hidden></p>
     </div>
     <form id="acc-form" novalidate>
       <label class="field" id="acc-name-f" hidden>Name <span class="opt">(optional)</span>
@@ -269,15 +281,21 @@
         <input id="acc-pass" type="password" maxlength="72" autocomplete="current-password" required>
         <span class="hint" id="acc-pass-hint"></span>
       </label>
+      <!-- Never ticked for them. Only shown when creating an account. It can be changed later, signed in. -->
+      <label class="check opt-in" id="acc-news-f" hidden><input type="checkbox" id="acc-news"> <span>Email me when Bule adds or checks my city</span></label>
       <button class="paid-btn" type="submit" id="acc-submit">Sign in</button>
       <p class="msg bad" id="acc-msg" role="status"></p>
       <p class="acc-links" id="acc-links">
         <button class="link" type="button" id="acc-mode">New to Bule? Create an account</button>
         <button class="link" type="button" id="acc-forgot">Forgot your password?</button>
       </p>
+      <p class="note fine" id="acc-legal">What we keep, and how to delete it, is in our <a class="link" href="/privacy/">Privacy Policy</a>. Using Bule means you accept the <a class="link" href="/terms/">Terms</a>.</p>
     </form>
     <div id="acc-in" hidden>
       <p class="note" id="acc-who"></p>
+      <!-- Only shown once this phone's prices and trip have really been saved to the account. -->
+      <p class="note" id="acc-saved" hidden>Your prices and savings are saved to your account. Sign in on another phone or browser and they'll be there too.</p>
+      <label class="check opt-in" id="acc-news-in-f"><input type="checkbox" id="acc-news-in"> <span>Email me when Bule adds or checks my city</span></label>
       <button class="paid-btn" type="button" id="acc-signout">Sign out</button>
       <p class="msg bad" id="acc-in-msg" role="status"></p>
       <p class="acc-links">
@@ -296,17 +314,23 @@
     </div>
     <div class="prose">
       <p class="lede">Know if you're paying the tourist price, before you pay.</p>
-      <p><b>Bule</b> (boo-lay) is Indonesian slang for a foreigner, usually the one paying double. This app helps you pay what locals pay.</p>
+      <p><b>Bule</b> (boo-lay) is Indonesian slang for a foreigner, usually the one paying double. This app helps you spot the tourist price.</p>
+      <!-- app.js writes this from the number of checked prices (welcomeNote in verdict.js), so it stays true. -->
+      <p id="welcome-note">Every price is our own estimate for now, and each one says so. Paid something different? Add it.</p>
       <ol class="steps how">
-        <li><b>Pick where you are</b> and what you're buying, like a taxi from the airport or a beer.</li>
-        <li><b>Type the price they asked.</b> In a second you'll see if it's fair, a bit high or way over.</li>
-        <li><b>Haggle with confidence.</b> Bule tells you what to offer, when to walk away, and what to say in the local language.</li>
-        <li><b>Add what you paid.</b> It helps the next traveller, and it's how the prices get better.</li>
+        <li><b>Pick the city</b> you're in or going to, and what you're buying, like a taxi from the airport or a beer.</li>
+        <li><b>Type the price they asked.</b> In a second you'll see if it looks fair, high or very high.</li>
+        <li><b>Haggle with a number in mind.</b> Bule suggests what to offer, when to walk away, and what to say in the local language.</li>
+        <li><b>Add what you paid.</b> Once enough travellers have, their prices replace our estimate.</li>
       </ol>
-      <p class="note">It's free with nothing to install, works with no signal. 34 places so far from Lombok to Lisbon!</p>
+      <p class="note">Bule counts how it's used, without your name. You can turn this off in <button class="link" type="button" data-privacy>Privacy</button>.</p>
+      <p class="note">It's free, with no app store, and it works with no signal. 34 places so far, from Lombok to Lisbon!</p>
     </div>
-    <button class="chip" type="button" id="welcome-city"></button>
-    <button class="paid-btn" type="button" id="welcome-go">Start</button>
+    <!-- The buttons stay at the bottom of the sheet while the words scroll, so nobody has to scroll to start. -->
+    <div class="sheet-foot">
+      <button class="chip" type="button" id="welcome-city"></button>
+      <button class="paid-btn" type="button" id="welcome-go">Start</button>
+    </div>
   </div>
 </dialog>
 
@@ -341,10 +365,10 @@
       <button class="x" type="button" data-close aria-label="Close">&times;</button>
     </div>
     <div class="prose">
-      <p class="lede">Real prices, checked on the ground by locals.</p>
-      <p><b>Our local scouts.</b> We pay people who live in each place, and speak the language, to visit markets, warungs, harbours and shops and ask what things cost, the way a local would. For each item they find at least 5 prices from at least 3 different sellers, with a photo of the stall, menu or price board. We check every price before it goes into the app. We're starting in Lombok, then Bangkok, Hanoi and Marrakech.</p>
+      <p class="lede">The plan: real prices, checked on the ground by locals.</p>
+      <p><b>Our local scouts.</b> We plan to pay people who live in each place, and speak the language, to visit markets, warungs, harbours and shops and ask what things cost, the way a local would. For each item they will find at least 5 prices from at least 3 different sellers, with a photo of the stall, menu or price board. We will look at every one before a price is marked as checked. We plan to start in Lombok, then Bangkok, Hanoi and Marrakech. No price has been checked this way yet. Until one is, it's marked "Our estimate".</p>
       <p><b>Want to be a scout?</b> If you live somewhere Bule covers and know what things really cost, we'd love to hear from you. <a class="link" href="mailto:hello@bule.life?subject=Bule%20scouts">Become a scout</a></p>
-      <p data-tip hidden><b>Help pay a local scout.</b> Bule is free to use. If it saved you money, a small tip helps pay local scouts to check the prices in the next city. <a class="link" data-tip-link target="_blank" rel="noopener">Leave a tip</a></p>
+      <p data-tip hidden><b>Leave a tip.</b> Bule is free to use. If it saved you money, you can leave a small tip. Tips help keep Bule running, and will go towards local scouts when they start. <a class="link" data-tip-link target="_blank" rel="noopener">Leave a tip</a></p>
       <p><b>Paid for by partners, free for travellers.</b> As local businesses join Bule as partners, their support will help pay scouts to check prices, so the app stays free for everyone using it.</p>
     </div>
   </div>
@@ -357,11 +381,50 @@
       <button class="x" type="button" id="about-x" aria-label="Close">&times;</button>
     </div>
     <div class="prose">
-      <p><b>Bule</b> (boo-lay) is Indonesian slang for a foreigner, usually the one paying double. The app tells you in a second whether the price you've been quoted is fair, and what to offer instead. It's free, there's nothing to download, and it works with no signal.</p>
-      <p><b>Why we built it.</b> We're travellers too. We've paid triple for a taxi, haggled hard over a few pence, and never known which is fair. The correct price was always out there, but only locals knew it. So we built Bule to put it in every traveller's pocket: one quick check before you pay, so you can stop worrying about being ripped off and get back to enjoying the trip.</p>
+      <p><b>Bule</b> (boo-lay) is Indonesian slang for a foreigner, usually the one paying double. The app tells you in a second whether the price you've been quoted looks fair, and what to offer instead. It's free, there's nothing to download, and it works with no signal.</p>
+      <p><b>Why we built it.</b> We're travellers too. We've paid triple for a taxi, haggled hard over a few pence, and never known which is fair. A fair price was always out there, but only locals knew it. So we built Bule for one quick check before you pay, so you can worry less about being ripped off and get back to enjoying the trip. We're still at the start: today the prices are our own estimates, and each one says so.</p>
       <p><b>How we built it.</b> Bule is a small web app, so it opens straight from bule.life and keeps working when you lose signal on a beach or a mountain. It's built for the moment you're standing at the stall: pick what you're buying, type what they asked, and get an answer in a second, along with what to say in the local language.</p>
-      <p><b>Where the prices come from.</b> Each price starts as our best estimate, marked "Sample". Local scouts then check it on the ground (see Scouts at the bottom of the page). Once enough travellers have added what they paid, their prices take over.</p>
+      <p><b>Where the prices come from.</b> Each price starts as our best estimate, marked "Our estimate" with the month we wrote it. When a price has been checked, against an official price list, in person by us or by a local scout, it says which and when (see Scouts at the bottom of the page). Once enough travellers have added what they paid, their prices take over, unless a scout has already checked that price.</p>
       <p><b>Our partners.</b> Some local businesses recommend Bule to their guests, and in return we show them under "Partners" in their city. A basic listing is free for them. Featured listings sit at the top with a photo, and are always marked. Partners never change our prices. Run a business that travellers use? <a class="link" href="mailto:hello@bule.life?subject=Bule%20partners">Become a partner</a></p>
+      <p><b>Prices by city.</b> Each city also has a page you can read or send to a friend, with every price in one list. They need a signal the first time you open one.</p>
+      <!-- city-pages:start: written by tools/pages.py from data/cities.csv. Don't edit by hand. -->
+      <ul class="city-pages">
+        <li><a class="link" href="/prices/cairo/">Cairo</a></li>
+        <li><a class="link" href="/prices/capetown/">Cape Town</a></li>
+        <li><a class="link" href="/prices/marrakech/">Marrakech</a></li>
+        <li><a class="link" href="/prices/nairobi/">Nairobi</a></li>
+        <li><a class="link" href="/prices/zanzibar/">Zanzibar</a></li>
+        <li><a class="link" href="/prices/cartagena/">Cartagena</a></li>
+        <li><a class="link" href="/prices/cusco/">Cusco</a></li>
+        <li><a class="link" href="/prices/medellin/">Medellín</a></li>
+        <li><a class="link" href="/prices/mexicocity/">Mexico City</a></li>
+        <li><a class="link" href="/prices/rio/">Rio de Janeiro</a></li>
+        <li><a class="link" href="/prices/bali/">Bali</a></li>
+        <li><a class="link" href="/prices/bangkok/">Bangkok</a></li>
+        <li><a class="link" href="/prices/beijing/">Beijing</a></li>
+        <li><a class="link" href="/prices/chiangmai/">Chiang Mai</a></li>
+        <li><a class="link" href="/prices/colombo/">Colombo</a></li>
+        <li><a class="link" href="/prices/delhi/">Delhi</a></li>
+        <li><a class="link" href="/prices/dubai/">Dubai</a></li>
+        <li><a class="link" href="/prices/hanoi/">Hanoi</a></li>
+        <li><a class="link" href="/prices/hochiminh/">Ho Chi Minh City</a></li>
+        <li><a class="link" href="/prices/hoian/">Hoi An</a></li>
+        <li><a class="link" href="/prices/kathmandu/">Kathmandu</a></li>
+        <li><a class="link" href="/prices/kualalumpur/">Kuala Lumpur</a></li>
+        <li><a class="link" href="/prices/lombok/">Lombok</a></li>
+        <li><a class="link" href="/prices/luangprabang/">Luang Prabang</a></li>
+        <li><a class="link" href="/prices/manila/">Manila</a></li>
+        <li><a class="link" href="/prices/mumbai/">Mumbai</a></li>
+        <li><a class="link" href="/prices/phnompenh/">Phnom Penh</a></li>
+        <li><a class="link" href="/prices/phuket/">Phuket</a></li>
+        <li><a class="link" href="/prices/siemreap/">Siem Reap</a></li>
+        <li><a class="link" href="/prices/athens/">Athens</a></li>
+        <li><a class="link" href="/prices/istanbul/">Istanbul</a></li>
+        <li><a class="link" href="/prices/lisbon/">Lisbon</a></li>
+        <li><a class="link" href="/prices/rome/">Rome</a></li>
+        <li><a class="link" href="/prices/nadi/">Nadi</a></li>
+      </ul>
+      <!-- city-pages:end -->
       <p><b>Who we are.</b> Bule is made in the UK by Betttech Global Ventures (BGV) Limited. Questions, ideas or a price that looks wrong? <a class="link" href="mailto:hello@bule.life?subject=Bule">Drop us an email</a>.</p>
     </div>
   </div>
@@ -376,15 +439,17 @@
     <div class="prose">
       <p><b>Without an account,</b> Bule makes a random ID for this phone. It isn't linked to your name, and we can't tell who you are from it.</p>
       <p><b>Usage counts.</b> To see how Bule is used, it records things like opening the app, choosing a city, checking a price and whether that price was fair. It doesn't record the price you typed or where you are.</p>
-      <p><b>Your savings.</b> When you check a price and then record a lower price with "I paid", Bule works out what you saved, on this phone, and keeps it there. Usage counts only get a rough band, like "1 to 5 dollars", never the amount or the prices.</p>
-      <p><b>Your starting city.</b> The first time you open Bule, it picks a city from your phone's time zone. That happens on your phone. Bule records which city it guessed, like any other city choice, and never your location.</p>
-      <p><b>Google Analytics</b> also counts visits to this website, using a cookie. Google sees roughly which country you're in and what kind of phone you use, but not your name or the prices you check.</p>
-      <p><b>PostHog</b> (in the EU) gets the same usage counts, linked to this phone's random ID, so we can see which parts of Bule help people. It uses no cookie and never sees the prices you type, your name or your email. Untick the box below to turn off Google Analytics and PostHog.</p>
-      <p><b>Prices you add</b> are shared with other travellers without your name. In the app they're only shown as part of a range. Bule's social posts may also show a recent price on its own, as the city, item, price and day, never with anything that could identify you or your phone.</p>
-      <p><b>If you sign in,</b> we keep your email address, your name if you give it, and when you signed up. We link your usage to your account so we know how many people use Bule. We don't sell or share any of this.</p>
-      <p><b>To delete your account,</b> sign in and choose Delete my account, or email <a class="link" href="mailto:hello@bule.life?subject=Bule%20privacy">hello@bule.life</a>.</p>
+      <p><b>Your savings.</b> When you check a price and then record a lower price with "I paid", Bule works out what you saved, on this phone, and keeps it there. If you're signed in, it's saved to your account too. Usage counts only get a rough band, like "1 to 5 dollars", never the amount or the prices.</p>
+      <p><b>Your starting city.</b> The first time you open Bule, it picks a city from your phone's time zone, and pounds, dollars or euros from its region setting. That happens on your phone. Bule records which city it guessed, like any other city choice, and never your location.</p>
+      <p><b>Google Analytics</b> also counts visits to this website. It's set to use no cookies and to keep nothing on this phone. Google sees roughly which country you're in and what kind of phone you use, but not your name or the prices you check.</p>
+      <p><b>PostHog</b> (in the EU) gets the same usage counts, linked to this phone's random ID, so we can see which parts of Bule help people. It uses no cookie and never sees the prices you type, your name or your email. It sees your internet address, and works out roughly which country you're in from it. Untick the box below to turn off Google Analytics and PostHog.</p>
+      <p><b>Prices you add</b> are shared with other travellers without your name. They're stored with this phone's random ID, not your name or email address. In the app they're only shown as part of a range. Bule's social posts may also show a recent price on its own, as the city, item, price and day, never with anything that could identify you or your phone.</p>
+      <p><b>If you sign in,</b> we keep your email address, your name if you give it, and when you signed up. We can also keep a copy of the prices you recorded with "I paid" and your trip (its cities, dates, how many prices you checked and what you saved), so they're still there if you change phone or browser. Your account page says so once they've been saved. No other traveller can see that copy. We link your usage, and this phone's random ID, to your account so we know how many people use Bule. We don't sell or share any of this.</p>
+      <p><b>Emails.</b> We only email you about cities if you tick "Email me when Bule adds or checks my city". You can untick it in your account at any time.</p>
+      <p><b>If you request a country or a price</b> and add your email address, we keep it with the request, only to tell you when it's added, for up to 12 months.</p>
+      <p><b>To delete your account,</b> sign in and choose Delete my account, or email <a class="link" href="mailto:hello@bule.life?subject=Bule%20privacy">hello@bule.life</a>. That deletes your email address and the copy of your prices and trip on your account. They stay on this phone until you remove them.</p>
       <p><a class="link" href="/privacy/">Full privacy policy</a></p>
-      <p><label class="check"><input type="checkbox" id="usage-on"> Send anonymous usage counts</label></p>
+      <p><label class="check"><input type="checkbox" id="usage-on"> Send usage counts</label></p>
     </div>
   </div>
 </dialog>
@@ -393,17 +458,30 @@
 <dialog class="offer-card" id="offer-card" aria-label="My offer">
   <p class="offer-num" id="offer-num"></p>
   <p class="offer-cur" id="offer-cur"></p>
-  <p class="offer-say" id="offer-say" hidden></p>
+  <!-- The phrase in writing the seller can read. dir="auto" lets Arabic run right to left. -->
+  <p class="offer-say" id="offer-say" dir="auto" hidden></p>
+  <!-- The same phrase in Latin letters, small, for the traveller to say. Only where the line above isn't. -->
+  <p class="offer-roman" id="offer-roman" hidden></p>
   <p class="offer-means" id="offer-means" hidden></p>
   <button class="offer-close" type="button">Tap anywhere to close</button>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- An older copy of Bule can save this page without the files it needs. With no signal it would then be blank. -->
+<script>
+  if (typeof BuleSafe === "undefined") document.querySelector("main").innerHTML =
+    '<p style="margin:2rem 0;font-size:1.125rem">Bule is part way through updating. Open it once with signal and it will finish.</p>';
+</script>
 <script src="config.js"></script>
 <script src="cities.js"></script>
+<script src="first.js"></script>
+<script src="sync.js"></script>
 <script src="account.js"></script>
 <script src="trips.js"></script>
+<script src="shared.js"></script>
+<script src="verdict.js"></script>
+<script src="update.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

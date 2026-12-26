@@ -1,17 +1,25 @@
 // Copyright © 2026 Betttech Global Ventures (BGV) Limited. All rights reserved. See LICENSE.
 (() => {
   // CITIES and REGIONS come from cities.js.
-  const HOME = { GBP: 0.75, USD: 1, EUR: 0.86 }; // units per US dollar, approximate
+  const HOME = { GBP: 0.78233, USD: 1, EUR: 0.93427 }; // units per US dollar, approximate
   const MAX_DIGITS = 9;
 
   const $ = (id) => document.getElementById(id);
+  const store = BuleSafe.store; // the phone's storage, but it never throws (safe.js)
   // Storage keys keep the original name so prices people have already saved aren't lost.
   const KEY = "fairprice.v1", REPORTS = "fairprice.reports.v1";
 
   // ---------- state ----------
   let state = { city: "bangkok", home: "GBP", item: {} };
   let savedCity = false; // false on a phone that has never picked a city, item or price
-  try { const was = JSON.parse(localStorage.getItem(KEY)); savedCity = !!(was && was.city); state = { ...state, ...was }; } catch {}
+  let savedHome = false; // false until the phone has saved which money to show
+  try { const was = JSON.parse(store.get(KEY)); savedCity = !!(was && was.city); savedHome = !!(was && was.home); state = { ...state, ...was }; } catch {}
+  // The phone's clock setting and language: all the first visit goes on (first.js). No location prompt, nothing sent.
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+  // "About £3.20" starts in dollars or euros where that's the likelier money. Only the starting point: the footer changes it.
+  if (!savedHome) state.home = BuleFirst.homeCurrency(langs, zone);
   // A shared link like bule.life/?city=lombok&item=scooter opens that city and item.
   const params = new URLSearchParams(location.search);
   const linked = params.get("city");
@@ -23,72 +31,93 @@
 
   // ---------- guess the city, on a phone that hasn't picked one ----------
   // The phone's clock setting says roughly where it is, with no location prompt and nothing sent anywhere.
-  // Each time zone maps to one city. A new city needs its zone added here, or it's never guessed.
-  // Browsers still report some zones by an older name (Calcutta, Saigon, Katmandu), so both are listed.
-  const ZONES = {
-    "Africa/Cairo": "cairo", "Africa/Casablanca": "marrakech", "Africa/Nairobi": "nairobi",
-    "Africa/Dar_es_Salaam": "zanzibar", "Africa/Johannesburg": "capetown",
-    "America/Lima": "cusco", "America/Mexico_City": "mexicocity", "America/Sao_Paulo": "rio", "America/Bogota": "cartagena",
-    "Asia/Makassar": "lombok", "Asia/Ujung_Pandang": "lombok", // Bali too: Lombok is where most Bule travellers are
-    "Asia/Bangkok": "bangkok", // Hanoi and Siem Reap too on some phones: see ZONE_LANGS
-    "Asia/Ho_Chi_Minh": "hanoi", "Asia/Saigon": "hanoi", "Asia/Phnom_Penh": "siemreap",
-    "Asia/Kolkata": "delhi", "Asia/Calcutta": "delhi", "Asia/Kathmandu": "kathmandu", "Asia/Katmandu": "kathmandu",
-    "Asia/Colombo": "colombo", "Asia/Kuala_Lumpur": "kualalumpur", "Asia/Manila": "manila", "Asia/Dubai": "dubai",
-    "Asia/Shanghai": "beijing", "Europe/Istanbul": "istanbul", "Asia/Istanbul": "istanbul",
-    "Europe/Rome": "rome", "Europe/Athens": "athens", "Europe/Lisbon": "lisbon", "Pacific/Fiji": "nadi",
-  };
-  // Where one zone covers several cities, the phone's language can settle it.
-  const ZONE_LANGS = { "Asia/Bangkok": { vi: "hanoi", km: "siemreap" } };
-  function guessCity(zone, langs) {
-    const byLang = ZONE_LANGS[zone] || {};
-    const lang = (langs || []).map(l => String(l).toLowerCase().split("-")[0]).find(l => byLang[l]);
-    const id = (lang && byLang[lang]) || ZONES[zone];
-    return CITIES[id] ? id : null;
-  }
+  // The zones, and which city each one guesses, are in first.js. A zone that covers several Bule cities
+  // (Bangkok, Chiang Mai and Phuket) guesses one and offers the others in the hint.
   // "shown:lombok" while the hint is up, then "kept" or "changed". "none" when the time zone matched no city.
   const GUESS = "bule.guess.v1";
   const guessEvent = (result, extra) => { if (typeof gtag === "function") gtag("event", "city_guess", { result, ...extra }); };
   let guessed = null; // the guessed city, until the traveller keeps it or changes it
+  let choices = [];   // every Bule city in the guessed time zone, the guess first
   if (!savedCity && !CITIES[linked]) {
-    let was = null, zone = "";
-    try { was = localStorage.getItem(GUESS); zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
-    const id = guessCity(zone, navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
-    if (id) { state.city = guessed = id; }
+    const was = store.get(GUESS);
+    const g = BuleFirst.guess(zone, langs, CITIES);
+    if (g) { state.city = guessed = g.city; choices = g.choices; }
     // Counted once per phone and guess, not on every open.
-    const now = id ? "shown:" + id : "none";
+    const now = g ? "shown:" + g.city : "none";
     if (was !== now && was !== "kept" && was !== "changed") {
-      guessEvent(id ? "guessed" : "none", id ? { city_id: id } : {});
-      try { localStorage.setItem(GUESS, now); } catch {}
+      guessEvent(g ? "guessed" : "none", g ? { city_id: g.city } : {});
+      store.set(GUESS, now);
     }
   }
+  // Most visitors open Bule at home, where the time zone matches nothing and Bangkok shows only because
+  // something has to. Until they choose a city (or close the hint), the hint stays: "Showing Bangkok. Choose your city".
+  let unpicked = !guessed && !CITIES[linked] && state.city === "bangkok" && store.get(GUESS) === "none";
   // The guess is settled the first time they use the app (kept) or pick another city (changed).
   function settleGuess(result, to) {
     if (!guessed) return;
     guessEvent(result, to ? { city_id: guessed, to } : { city_id: guessed });
     guessed = null;
-    try { localStorage.setItem(GUESS, result); } catch {}
+    store.set(GUESS, result);
+    save(); renderGuess();
+  }
+  // With no guess, only choosing a city (`to`) or closing the hint settles it. Typing a price doesn't.
+  function settlePick(to) {
+    if (!unpicked) return;
+    unpicked = false;
+    guessEvent(to ? "chosen" : "dismissed", to ? { to } : {});
+    store.set(GUESS, to ? "changed" : "kept");
     save(); renderGuess();
   }
   function renderGuess() {
-    $("guess").hidden = !guessed;
-    if (guessed) $("guess-text").textContent = `We guessed ${city().name}.`;
+    $("guess").hidden = !guessed && !unpicked;
+    if (!guessed && !unpicked) return;
+    const others = guessed ? choices.filter(id => id !== state.city) : [];
+    $("guess-text").textContent = unpicked ? `Showing ${city().name}.` : `We guessed ${city().name}.${others.length ? " Not there?" : ""}`;
+    $("guess-alts").innerHTML = others.map(id => `<button class="link" type="button" data-city="${id}">${esc(CITIES[id].name)}</button>`).join("");
+    $("guess-change").textContent = unpicked ? "Choose your city" : others.length ? "Other city" : "Change city";
+    // With other cities to offer, the words take one row and the choices the next (app.css), so the line
+    // is never three rows tall above the keypad.
+    $("guess").classList.toggle("multi", others.length > 0);
   }
 
   if (!CITIES[state.city]) state.city = "bangkok";
   if (!HOME[state.home]) state.home = "GBP";
   let reports = [];
-  try { reports = JSON.parse(localStorage.getItem(REPORTS)) || []; } catch {}
-  const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(REPORTS, JSON.stringify(reports)); };
+  try { reports = JSON.parse(store.get(REPORTS)) || []; } catch {}
+  // ---------- what a signed-in account keeps (the rules are in sync.js) ----------
+  // `kept` remembers which prices were taken off this phone and when, when "New trip" was last tapped, and when
+  // anything last changed, so the copy on the account and the copy here can be merged without a removed price
+  // coming back. It's noted on every phone, signed in or not, so signing in later still merges properly.
+  // `savedReports` is the list as it was last saved, to see what went and what came back.
+  const KEPT = "bule.kept.v1";
+  let kept = { removed: {}, restored: {}, reset: 0, at: 0 };
+  try { kept = { ...kept, ...JSON.parse(store.get(KEPT)) }; } catch {}
+  let savedReports = reports;
+  // Tells account.js the prices or the trip changed. It saves them a few seconds later, if someone is signed in.
+  const accountChanged = () => { if (window.BuleAccount && BuleAccount.changed) BuleAccount.changed(); };
+  const save = () => {
+    const next = BuleSync.track(savedReports, reports, kept, Date.now());
+    savedReports = reports;
+    if (next !== kept) { kept = next; store.set(KEPT, JSON.stringify(kept)); accountChanged(); }
+    store.set(KEY, JSON.stringify(state)); store.set(REPORTS, JSON.stringify(reports));
+  };
+  // A link that names a city (an ad, a shared verdict, a price page) is remembered straight away, so the next
+  // open, from the home screen or by typing bule.life, is still that city and not the default.
+  if (CITIES[linked]) save();
 
   // ---------- savings and trips (the rules are in trips.js) ----------
-  // Kept on this phone only, like the prices you add. A saving is stored on its "I paid" record in `reports`
+  // Kept on this phone, like the prices you add, and on the account too for someone who's signed in (sync.js).
+  // A saving is stored on its "I paid" record in `reports`
   // (in the city's own money), so "Remove my prices for this city" removes those savings too.
   // `checks` are recent checked prices waiting for an "I paid", `trip` is the trip now, and `ended` the last one.
   const TRIP = "bule.trip.v1";
   let trip = null, ended = null, checks = [];
-  try { ({ trip = null, ended = null, checks = [] } = JSON.parse(localStorage.getItem(TRIP)) || {}); } catch {}
+  try { ({ trip = null, ended = null, checks = [] } = JSON.parse(store.get(TRIP)) || {}); } catch {}
   let suggest = null; // a trip that just ended (30 days with no activity), offered as a card once
-  const saveTrip = () => { try { localStorage.setItem(TRIP, JSON.stringify({ trip, ended, checks })); } catch {} };
+  const saveTrip = () => {
+    try { store.set(TRIP, JSON.stringify({ trip, ended, checks })); } catch {}
+    kept = { ...kept, at: Date.now() }; store.set(KEPT, JSON.stringify(kept)); accountChanged();
+  };
   function endTrip(old) {
     if (!old) return;
     const done = { ...old, end: old.last };
@@ -108,31 +137,42 @@
   const MIN_PRICES = (sharing && SHARING.minPrices) || 10;
   let stats = {};   // "city/item" -> { n, p25, median, p75, last_at }
   let outbox = [];  // prices waiting to be sent, kept until we're online
-  try { stats = JSON.parse(localStorage.getItem(STATS)) || {}; } catch {}
-  // A price held back by the "Paid less?" nudge when the app was closed goes as it is now (see releaseHeld).
-  try { outbox = BuleTrips.release(JSON.parse(localStorage.getItem(OUTBOX)) || []); } catch {}
-  let device = localStorage.getItem(DEVICE);
+  try { stats = JSON.parse(store.get(STATS)) || {}; } catch {}
+  // A price that was waiting on Undo or the "Paid less?" nudge when the app was closed goes as it is now.
+  try { outbox = BuleShared.settle(JSON.parse(store.get(OUTBOX)) || []); } catch {}
+  let device = store.get(DEVICE);
   if (!device) {
     device = crypto.randomUUID ? crypto.randomUUID()
       : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
-    localStorage.setItem(DEVICE, device);
+    store.set(DEVICE, device);
   }
 
-  // Once enough travellers have added prices, their middle half replaces the sample range.
-  function withStats(it) {
-    const st = stats[state.city + "/" + it.id];
-    if (!st || st.n < MIN_PRICES || !(st.p75 > 0)) return { ...it, shared: st ? st.n : 0 };
-    let low = st.p25, high = st.p75;
-    if (high - low < high * 0.1) { low = st.median * 0.9; high = st.median * 1.1; } // everyone paid the same: allow a little room
-    const r = (v) => city().decimals ? Math.round(v * 100) / 100 : Math.round(v);
-    return { ...it, low: r(low), high: Math.max(r(high), r(low) + (city().decimals ? 0.01 : 1)), shared: st.n, live: true, last: st.last_at };
-  }
+  // Once enough travellers have added prices, their middle half replaces an unchecked sample range.
+  // A range a person has checked is never overruled, and travellers can only move a range so far (shared.js).
+  const withStats = (it) => BuleShared.range(it, stats[state.city + "/" + it.id], { min: MIN_PRICES, decimals: !!city().decimals });
 
   let digits = ""; // what's been punched into the keypad
+  // An example tap ("Try an example: 900 baht") puts a price on the keypad to show how Bule works. It isn't a
+  // quote or a payment, so while `fromExample` is true it's marked "Example price", it isn't counted as a check,
+  // and "I paid" and Share aren't offered. Typing any key clears it and starts the traveller's own price.
+  // Example taps must go through showExample(), never set `digits` themselves.
+  let fromExample = false;
+  // Through steady(), like a typed key: the card grows, and the keypad must not be pushed off the screen
+  // just as the card says "Type your own price".
+  function showExample(price) { digits = String(price); fromExample = true; steady(renderCheck); }
+  // The example for the item on screen, built from its own range (first.js).
+  const examplePrice = () => BuleFirst.examplePrice(item(), city().step);
   let lastVerdict = "empty";
+  let intro = false; // a first visit from a city link: the empty card says what to do (set just before the first draw)
 
   // Usage counts, through account.js. Only what happened, never the price typed.
   const track = (event, extra) => window.BuleAccount && BuleAccount.track(event, extra);
+  // The steps between arriving and signing up, so we can see where people stop: welcome_shown, welcome_start,
+  // example_tap, first_check, install_prompt_shown, install_click and open_in_browser_hint from here, and
+  // account_open, signup_submit and signup_confirm_sent from account.js. They go to Google Analytics and
+  // PostHog through gtag (tags.js), never with a price, and not at all when usage counts are off.
+  const funnel = (name, extra) => { if (typeof gtag === "function") gtag("event", name, extra || {}); };
+  const FIRST_CHECK = "bule.firstcheck.v1";
   // Counts a price check once the keypad has been left alone for a moment, so each digit isn't a check.
   // The same settled check is kept on the phone as a possible quote for "I paid", and counted in the trip.
   let checkTimer = null, lastChecked = "", justPaid = "";
@@ -140,22 +180,38 @@
     clearTimeout(checkTimer);
     if (!verdict) return;
     const key = `${state.city}/${it.id}/${digits}`, cityId = state.city, price = Number(digits);
+    const example = fromExample;
     if (key !== justPaid) justPaid = "";
     checkTimer = setTimeout(() => {
+      offerInstall(); // Bule has just been useful: the moment to say it works with no signal. Once per phone.
+      // An example tap isn't a price check: it's not counted, not kept as a quote for "I paid", and not part of a trip.
+      if (example) return;
       if (key === lastChecked) return;
       lastChecked = key;
       track("check", { city_id: cityId, item_id: it.id, detail: verdict });
+      // The first real check this phone has ever made: the step an advert is paying for. Sent once.
+      // A phone that was already checking prices before this was added is marked without sending anything.
+      const earlier = checks.length + (trip ? trip.checks : 0) + reports.length + (ended ? 1 : 0);
+      if (BuleFirst.firstCheck({ flagged: !!store.get(FIRST_CHECK), earlier })) funnel("first_check", { city_id: cityId, item_id: it.id, verdict });
+      store.set(FIRST_CHECK, "yes");
       // The price just recorded with "I paid" is still on the keypad: that's not a new quote.
       if (key === justPaid) return;
       const now = Date.now();
       checks = BuleTrips.addCheck(checks, { city: cityId, item: it.id, price, at: now });
       tripActivity(cityId, now); trip.checks++;
       saveTrip(); renderTrip();
+      offerKeep(0);
     }, 2500);
   }
 
+  // The one-column layout, where the keypad, the number and the verdict share one small screen (app.css).
+  const phone = matchMedia("(max-width: 899px)");
+  phone.addEventListener("change", () => renderCheck());
+
   const city = () => CITIES[state.city];
-  const item = () => withStats(city().items.find(i => i.id === state.item[state.city]) || city().items[0]);
+  // The item as cities.js has it, and the same item with travellers' prices applied.
+  const baseItem = () => city().items.find(i => i.id === state.item[state.city]) || city().items[0];
+  const item = () => withStats(baseItem());
   const mine = (itemId) => reports.filter(r => r.city === state.city && r.item === itemId).map(r => r.price);
 
   // ---------- formatting ----------
@@ -180,25 +236,9 @@
   const roundTo = (v) => { const s = city().step; return Math.max(s, Math.round(Math.round(v / s) * s * 100) / 100); };
 
   // ---------- the verdict ----------
-  // Thresholds: under 85% of low is suspiciously cheap, up to high is fair, up to 1.5x high is a bit high.
-  function judge(it, q) {
-    const extra = sameMoney() ? local(q - it.high) : home(q - it.high);
-    const bargain = [
-      { label: "Offer", v: roundTo(it.low) },
-      { label: "Settle at", v: roundTo((it.low + it.high) / 2) },
-      { label: "Walk away above", v: it.high },
-    ];
-    if (q < it.low * 0.85) return { state: "cheap", word: "Cheap.",
-      advice: "Below the usual range. Check what's included, and agree the currency and the quantity before you pay." };
-    if (q <= it.high) return { state: "fair", word: "Fair.",
-      advice: it.haggle ? "Within the usual range. Pay it, or ask once for a little off." : "Within the usual range. Go ahead." };
-    if (q <= it.high * 1.5) return it.haggle
-      ? { state: "high", word: "A bit high.", advice: `About ${extra} more than usual. Bargain it down.`, move: bargain }
-      : { state: "high", word: "A bit high.", advice: `About ${extra} more than usual, and this is normally a fixed price. ${it.tip || "Ask to see a menu or price list."}` };
-    return it.haggle
-      ? { state: "over", word: "Way over.", advice: `About ${extra} more than usual. Bargain hard, or walk away. There's usually another seller nearby.`, move: bargain }
-      : { state: "over", word: "Way over.", advice: `About ${extra} more than usual, and this is normally a fixed price. Don't pay this. ${it.tip || "Try somewhere else."}` };
-  }
+  // The thresholds and every word of the verdict are in verdict.js, where they can be tested. An estimate
+  // nobody has checked gets softer words ("Looks high.") and haggling numbers marked "Rough guide".
+  const judge = (it, q) => BuleVerdict.judge(it, q, { extra: sameMoney() ? local(q - it.high) : home(q - it.high), roundTo });
 
   // ---------- render ----------
   function renderCity() {
@@ -206,7 +246,8 @@
     $("city-nm").textContent = c.name;
     renderGuess();
     $("home").value = state.home;
-    $("list-h").textContent = `Usual prices in ${c.name}`;
+    $("list-h").textContent = `Price guide for ${c.name}`;
+    $("rates-note").textContent = BuleVerdict.ratesNote(typeof RATES_AS_OF === "undefined" ? "" : RATES_AS_OF);
     renderPhrases();
     $("city-tip").textContent = c.tip;
     $("alerts-panel").hidden = !(c.alerts && c.alerts.length);
@@ -225,7 +266,7 @@
   function renderPhrases() {
     const c = city(), all = c.phrases;
     $("phrases").innerHTML = (allPhrases ? all : all.slice(0, TOP_PHRASES)).map(p =>
-      `<li class="phrase"><span class="say" lang="${c.lang}">${p.say}</span><span class="means">${p.means}</span></li>`).join("");
+      `<li class="phrase"><span class="say" lang="${esc(c.lang)}">${esc(p.say)}</span><span class="means">${esc(p.means)}</span></li>`).join("");
     const more = $("more-phrases");
     more.hidden = all.length <= TOP_PHRASES;
     more.setAttribute("aria-expanded", allPhrases);
@@ -277,6 +318,11 @@
     $("entry-cur").textContent = city().unit;
     $("entry-home").textContent = q && !sameMoney() ? `About ${home(q)}` : "";
     entry.toggleAttribute("data-empty", !q && !digits);
+    entry.style.setProperty("--chars", $("entry").textContent.length); // a long price gets smaller, never a second line (app.css)
+    entry.style.setProperty("--unit", city().unit.length);
+    // Nothing typed yet: one tap shows an example, for someone who hasn't been quoted a price.
+    $("try").hidden = !!digits;
+    if (!digits) $("try").textContent = `Try an example: ${local(examplePrice())}`;
 
     // Scale. Zones match the verdict thresholds.
     const max = Math.max(it.high * 2.2, q * 1.08);
@@ -286,10 +332,10 @@
       .map((z, i) => `<i class="z-${z}" style="width:${pos(edges[i + 1]) - pos(edges[i])}%"></i>`).join("");
     const my = mine(it.id);
     $("mine-dots").innerHTML = my.map(p => `<span style="left:${pos(p)}%"></span>`).join("");
-    $("scale-key").textContent = `Usually ${range(it)}` + (sameMoney() ? "." : `, about ${home(it.low)} to ${home(it.high)}.`) +
+    $("scale-key").textContent = BuleVerdict.usual(it, range(it)) + (sameMoney() ? "." : `, about ${home(it.low)} to ${home(it.high)}.`) +
       (my.length ? ` You've paid ${my.map(num).join(", ")}.` : "");
     $("source").textContent = source(it);
-    $("source").dataset.live = it.live ? "yes" : it.checked ? "checked" : "no";
+    $("source").dataset.live = it.live ? "yes" : BuleVerdict.checkedBy(it) ? "checked" : "no";
 
     // Verdict
     const verdict = $("verdict"), needle = $("needle"), move = $("move");
@@ -297,9 +343,12 @@
     const next = v ? v.state : "empty";
     verdict.dataset.state = next;
     $("word").textContent = v ? v.word : "How much?";
-    $("advice").textContent = v ? v.advice : "Punch in the price they asked for.";
+    $("advice").textContent = v ? v.advice
+      : intro ? `Type the price you were quoted in ${city().name} to see if it's fair.` : "Punch in the price they asked for.";
+    $("eg").hidden = !(v && fromExample); // "Example price", so nobody takes it for a real quote
     move.hidden = !(v && v.move);
-    move.innerHTML = v && v.move ? v.move.map(m => `<span><small>${m.label}</small><b>${num(m.v)}</b></span>`).join("") : "";
+    move.innerHTML = v && v.move ? (v.rough ? `<em class="rough">Rough guide, from our estimate</em>` : "") +
+      v.move.map(m => `<span><small>${m.label}</small><b>${num(m.v)}</b></span>`).join("") : "";
     $("offer-btn").hidden = !(v && v.move); // only when there's something to bargain: never for fixed prices
     needle.hidden = !q;
     if (q) needle.style.left = pos(q) + "%";
@@ -308,27 +357,40 @@
     }
     lastVerdict = next;
     trackCheck(it, v && v.state);
+    // On a phone, a card with haggling numbers has no room for the advice and the buttons as well, so they go
+    // in a second card under the keypad (the rule is in first.js). Otherwise they're in the one card, as ever.
+    const below = BuleFirst.adviceBelow({ phone: phone.matches, moves: !!(v && v.move) });
+    const more = $("verdict-more"), advice = $("advice"), after = $("after");
+    if (below && advice.parentNode !== more) more.append(advice, after);
+    else if (!below && advice.parentNode !== verdict) { verdict.insertBefore(advice, move); verdict.append(after); }
+    more.hidden = !below; more.dataset.state = next;
 
-    // After a verdict: add it as what you paid, or share it
-    $("after").hidden = !v;
+    // After a verdict: add it as what you paid, or share it. An example was never quoted or paid,
+    // so it's never offered to "I paid" or Share. "Show my offer" stays, to show what it does.
+    $("after").hidden = !v || (fromExample && !v.move);
+    $("bought").hidden = $("share").hidden = fromExample;
     $("bought").textContent = q ? `I paid ${local(q)}` : "";
 
-    // Add-what-you-paid button follows the keypad
+    // The scale and "Add what you paid" wait until there's a price, so the keypad sits higher on a phone.
+    $("scale").hidden = !q;
+    $("add-panel").hidden = !q || fromExample;
     const paid = $("paid-btn");
-    paid.disabled = !q;
+    paid.disabled = !q || fromExample;
     paid.textContent = q ? `Add ${local(q)} as what I paid` : "Type a price first";
+
+    announce(v ? `${fromExample ? "Example. " : ""}${local(q)}. ${v.word} ${v.advice}` : "");
   }
 
-  const monthYear = (d) => { const t = new Date(d); return isNaN(t) ? d : t.toLocaleDateString("en-GB", { month: "long", year: "numeric" }); };
-  function source(it) {
-    if (it.live) {
-      const when = new Date(it.last).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-      return `Based on ${it.shared} traveller prices, latest ${when}.`;
-    }
-    if (it.checked) return `Checked by a local scout, ${monthYear(it.checked)}.` + (it.shared ? ` ${it.shared} traveller ${it.shared === 1 ? "price" : "prices"} added too.` : "");
-    if (sharing && it.shared) return `Sample price. ${it.shared} of ${MIN_PRICES} traveller prices needed to replace it.`;
-    return "Sample price, not yet checked.";
+  // Screen readers hear one line, a moment after typing stops: the price, the verdict and the advice.
+  // Not the whole card again on every digit.
+  let sayTimer = null;
+  function announce(text) {
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => { if ($("sr").textContent !== text) $("sr").textContent = text; }, 600);
   }
+
+  // Where the range came from, in words (verdict.js): our estimate and its month, who checked it, or travellers.
+  const source = (it) => BuleVerdict.source(it, { sharing, min: MIN_PRICES });
 
   // The list shows the first TOP items in items.csv until someone asks for the rest.
   const TOP = 5;
@@ -337,9 +399,9 @@
     const cur = item().id, all = city().items;
     $("prices").innerHTML = (showAll ? all : all.slice(0, TOP)).map(withStats).map(it => `
       <li><button class="row" type="button" data-id="${it.id}" aria-current="${it.id === cur}">
-        <span class="nm">${it.name}</span>
+        <span class="nm">${esc(it.name)}</span>
         <span class="rng">${num(it.low)} to ${num(it.high)}</span>
-        <span class="how ${it.haggle ? "haggle" : ""}">${it.haggle ? "Haggle" : "Usually fixed"}${it.live ? `, ${it.shared} prices` : ""}${it.checked ? `, <span class="ok">checked</span>` : ""}</span>
+        <span class="how ${it.haggle ? "haggle" : ""}">${it.haggle ? "Haggle" : "Usually fixed"}${it.live ? `, ${it.shared} prices` : ""}${BuleVerdict.tag(it) ? `, <span class="ok">${BuleVerdict.tag(it)}</span>` : ""}</span>
         <span class="hm">${sameMoney() ? "" : `${home(it.low)} to ${home(it.high)}`}</span>
       </button></li>`).join("");
     const more = $("more-prices");
@@ -347,10 +409,9 @@
     more.setAttribute("aria-expanded", showAll);
     more.textContent = showAll ? `Show the top ${TOP} only` : `Show all ${all.length} prices`;
     $("clear").hidden = !reports.some(r => r.city === state.city);
-    // Only shown once a scout has checked something here, so it reads as progress rather than a gap.
-    const checkedN = all.filter(i => i.checked).length;
-    $("coverage").hidden = !checkedN;
-    $("coverage").textContent = `${checkedN} of ${all.length} prices checked by local scouts.`;
+    // Always shown: the list has no room to mark each estimate, so this line says how many are checked.
+    $("coverage").hidden = false;
+    $("coverage").textContent = BuleVerdict.coverage(all);
   }
 
   function selectItem(id) {
@@ -371,6 +432,9 @@
 
   function press(k) {
     settleGuess("kept");
+    // The first key after an example starts a fresh price: the example's digits were never theirs.
+    if (fromExample) { digits = ""; if (k === "del") k = "clear"; }
+    fromExample = false; // typed by hand from here on
     if (k === "del") digits = digits.slice(0, -1);
     else if (k === "clear") digits = "";
     else if (k === ".") {
@@ -384,10 +448,7 @@
     }
     // The verdict card above the keypad changes height as you type. Scroll by the same amount,
     // so the keypad stays still under your finger and the next tap hits the right key.
-    const before = $("pad").getBoundingClientRect().top;
-    renderCheck();
-    const moved = $("pad").getBoundingClientRect().top - before;
-    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+    steady(renderCheck);
   }
   let holdTimer = null, held = false;
   $("pad").addEventListener("pointerdown", (e) => {
@@ -413,7 +474,7 @@
   const picker = $("picker"), pq = $("picker-q"), plist = $("picker-list");
   let pickerMode = "item", pickerOpener = null;
   const opt = (attr, id, cur, nm, sub) =>
-    `<li><button type="button" ${attr}="${id}" aria-current="${id === cur}"><span class="nm">${nm}</span><span class="sub">${sub}</span></button></li>`;
+    `<li><button type="button" ${attr}="${id}" aria-current="${id === cur}"><span class="nm">${esc(nm)}</span><span class="sub">${esc(sub)}</span></button></li>`;
 
   function renderPicker() {
     const term = pq.value.trim().toLowerCase();
@@ -423,7 +484,7 @@
       for (const region of REGIONS) {
         const hits = Object.entries(CITIES).filter(([, c]) => c.region === region && has(c.name + " " + c.country))
           .sort(([, a], [, b]) => a.name.localeCompare(b.name));
-        if (hits.length) html += `<li class="grp" role="presentation">${region}</li>` +
+        if (hits.length) html += `<li class="grp" role="presentation">${esc(region)}</li>` +
           hits.map(([id, c]) => opt("data-city", id, state.city, c.name, c.country)).join("");
       }
       if (!html) html = `<li class="empty">We don't have "${pq.value.replace(/[<>&"]/g, "")}" yet.</li>`;
@@ -439,7 +500,7 @@
   }
   function openPicker(mode, opener) {
     pickerMode = mode; pickerOpener = opener;
-    $("picker-h").textContent = mode === "city" ? "Where are you?" : "What are you buying?";
+    $("picker-h").textContent = mode === "city" ? "Choose a city" : "What are you buying?"; // "Where are you?" read wrong at home
     pq.setAttribute("aria-label", mode === "city" ? "Search cities and countries" : "Search items");
     pq.value = ""; renderPicker();
     picker.showModal();
@@ -455,8 +516,10 @@
       if (b.dataset.request === "price") openPriceRequest(term); else openRequest(term);
       return;
     }
-    if (b.dataset.city) setCity(b.dataset.city); else selectItem(b.dataset.id);
+    if (b.dataset.city) chooseCity(b.dataset.city); else selectItem(b.dataset.id);
     picker.close();
+    // A city picked from the welcome sheet is the answer it was waiting for: no need to tap Start as well.
+    if (b.dataset.city && welcome.open) { funnel("welcome_start", { city_id: state.city, how: "city" }); closeWelcome(); }
   });
   picker.addEventListener("close", () => { if (pickerOpener) pickerOpener.focus(); });
   $("picker-x").addEventListener("click", () => picker.close());
@@ -465,15 +528,26 @@
   // ---------- other events ----------
   function setCity(id) {
     if (id === state.city) return;
-    settleGuess("changed", id);
+    settleGuess("changed", id); settlePick(id);
     state.city = id; digits = ""; lastVerdict = "empty"; showAll = false; allPhrases = false;
     releaseHeld();
     $("add-msg").textContent = "";
     save(); renderCity();
     track("city", { city_id: id });
   }
+  // A city chosen on purpose, from the list or the hint. Choosing the one already showing settles the hint too.
+  function chooseCity(id) {
+    if (id === state.city) { settleGuess("kept"); settlePick(id); } else setCity(id);
+  }
   $("guess-change").addEventListener("click", (e) => openPicker("city", e.currentTarget));
-  $("guess-x").addEventListener("click", () => settleGuess("kept"));
+  $("guess-alts").addEventListener("click", (e) => { const b = e.target.closest("[data-city]"); if (b) chooseCity(b.dataset.city); });
+  $("guess-x").addEventListener("click", () => { settleGuess("kept"); settlePick(); });
+  // The example goes through showExample(), so it's marked and never counted or shared.
+  $("try").addEventListener("click", () => {
+    const it = item();
+    showExample(examplePrice());
+    funnel("example_tap", { city_id: state.city, item_id: it.id });
+  });
   $("home").addEventListener("change", (e) => { state.home = e.target.value; save(); renderList(); renderCheck(); renderTrip(); });
   $("prices").addEventListener("click", (e) => {
     const row = e.target.closest(".row"); if (!row) return;
@@ -495,13 +569,18 @@
   // It never blocks: the payment is saved as usual, and a lower price typed next replaces it (see `amend`).
   // While the line is up, that payment's shared price waits in the outbox marked `hold`, so a quoted price that's
   // then corrected never reaches the shared table. It's sent as it is when the line is dismissed, they move to
-  // another item or city, or pay again without correcting it, or on the next open if the app is closed first.
+  // another item or city, or on the next open if the app is closed first.
+  //
+  // Every new shared price also waits about 10 seconds (`until`) while the thank-you message offers Undo, and a
+  // second "I paid" for the same item within two minutes replaces the first instead of adding to it. A price
+  // Bule called "Way over", or one from an example tap, is kept on this phone and never shared (shared.js).
+  let undoUntil = 0;           // until when the last "I paid" can still be undone
   let amend = null;            // { city, item, quote, at, held }: the "I paid" the nudge was shown for
   const nudged = new Set();    // "city/item/price" already nudged
   function releaseHeld() {
     if (amend && amend.held) {
       outbox = BuleTrips.release(outbox, amend.held);
-      localStorage.setItem(OUTBOX, JSON.stringify(outbox));
+      store.set(OUTBOX, JSON.stringify(outbox));
       flush();
     }
     amend = null; $("nudge").hidden = true;
@@ -514,65 +593,125 @@
   });
   $("add").addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!digits) return;
+    if (!digits || fromExample) return; // an example was never paid: the buttons are hidden, and this is the backstop
     const p = Number(digits), it = item(), now = Date.now(), payKey = `${state.city}/${it.id}/${digits}`;
+    // A second tap for the very payment the "Paid less?" line is up for is a double tap, not a new payment.
+    // Nothing changes: the line stays, and the quoted price stays held back, so a lower price typed next still
+    // counts as a saving (shared.js).
+    if (BuleShared.isRepeatOfNudged(amend, state.city, it.id, p)) {
+      if (now >= undoUntil) toast("That price is already saved."); // while Undo is on screen, leave it there
+      return;
+    }
+    // What Undo puts back. The outbox isn't copied whole: something else in it may be sent in the meantime.
+    // `amend` is only put back when this payment replaced the one the "Paid less?" line was up for.
+    const before = { reports, checks, trip: trip && { ...trip }, ended, suggest, amend: null, nudged: nudged.has(payKey), dropped: [] };
+    undoUntil = now + BuleShared.HOLD_MS; // the account's copy isn't merged in while Undo could put `before` back
     // After the "Paid less?" nudge: the earlier "I paid" was the quoted price, so this lower one replaces it,
     // and the quoted price is the quote. Otherwise this is a payment of its own.
-    let fixQuote = null;
+    let fixQuote = null, replaced = false, back = ""; // `back`: the earlier price this one replaces, in words
+    const prev = BuleShared.lastPaid(reports, state.city, it.id, now);
     if (amend && amend.city === state.city && amend.item === it.id && p < amend.quote) {
-      fixQuote = amend.quote;
+      fixQuote = amend.quote; replaced = true; before.amend = amend; back = local(amend.quote);
       reports = reports.filter(r => r.at !== amend.at);
       // The quoted price was held back, so it's dropped and only the corrected price is shared.
+      before.dropped = outbox.filter(o => o === amend.held);
       outbox = outbox.filter(o => o !== amend.held);
-      localStorage.setItem(OUTBOX, JSON.stringify(outbox));
       amend = null; $("nudge").hidden = true;
-    } else releaseHeld(); // anything else: the earlier payment stands, and is sent as it is
+    } else {
+      if (prev) {
+        // The same item again moments later is a correction or a repeat tap, so it replaces the earlier one:
+        // ten taps are one price. If the earlier one hasn't been sent yet, it never is.
+        replaced = true; back = local(prev.price);
+        if (prev.quote) fixQuote = prev.quote; // the quote it was haggled down from still stands
+        reports = reports.filter(r => r !== prev);
+        before.dropped = outbox.filter(o => o.at === prev.at);
+        outbox = BuleShared.drop(outbox, prev.at);
+        if (amend && amend.at === prev.at) { before.amend = amend; amend = null; $("nudge").hidden = true; }
+      }
+      releaseHeld(); // a payment for anything else stands, and is sent as it is
+    }
     // A saving only from a real pair: a price checked earlier for this item, and this lower one paid (trips.js).
-    const quote = fixQuote || BuleTrips.quoteFor(checks, state.city, it.id, p, now), saved = BuleTrips.saving(quote, p);
+    // A quote more than 10 times the top of the usual range is a typo (an extra zero), so it never counts
+    // as a saving. It's the same rule that keeps typos out of the shared prices.
+    const maxQuote = it.high * 10;
+    const quote = (fixQuote && fixQuote <= maxQuote && fixQuote > p ? fixQuote : null) || BuleTrips.quoteFor(checks, state.city, it.id, p, now, maxQuote);
+    const saved = BuleTrips.saving(quote, p);
+    // The price paid may have sat on the keypad long enough to count as a check of its own. That's one haggle,
+    // not two prices checked, so it comes back off the trip's count.
+    const paidWasCounted = BuleTrips.paidWasChecked(checks, state.city, it.id, p);
     checks = BuleTrips.useChecks(checks, state.city, it.id);
     justPaid = `${state.city}/${it.id}/${digits}`;
     tripActivity(state.city, now);
-    reports.push(saved > 0 ? { city: state.city, item: it.id, price: p, at: now, quote, saved } : { city: state.city, item: it.id, price: p, at: now });
+    if (paidWasCounted && trip.checks > 0) trip.checks--;
+    reports = [...reports, saved > 0 ? { city: state.city, item: it.id, price: p, at: now, quote, saved } : { city: state.city, item: it.id, price: p, at: now }];
     saveTrip();
     // "Paid less?" when the price paid was a bit high or way over and saved nothing, once per checked price.
     const v = judge(it, p);
     const nudge = !(saved > 0) && (v.state === "high" || v.state === "over") && !nudged.has(payKey);
     let heldEntry = null;
-    // Prices far outside the range are probably typos, so they're kept on this phone but not shared.
-    const plausible = p >= it.low / 10 && p <= it.high * 10;
-    if (sharing && plausible) {
-      const entry = { city_id: state.city, item_id: it.id, price: p, currency: city().cur, device_id: device };
+    // Typos, example prices and prices Bule called "Way over" are kept on this phone but not shared (shared.js).
+    const plan = BuleShared.decide({ sharing: !!sharing, example: fromExample, plausible: BuleShared.plausible(baseItem(), p), verdict: v.state });
+    if (plan.share) {
+      // `until`: not sent while Undo is on offer. `at`: which "I paid" it belongs to. Neither is sent.
+      const entry = { city_id: state.city, item_id: it.id, price: p, currency: city().cur, device_id: device, at: now, until: now + BuleShared.HOLD_MS };
+      // A "bit high" price also waits until the "Paid less?" line is answered or dismissed.
       if (nudge) { entry.hold = true; heldEntry = entry; }
-      outbox.push(entry);
-      localStorage.setItem(OUTBOX, JSON.stringify(outbox));
+      outbox = [...outbox, entry];
+      setTimeout(flush, BuleShared.HOLD_MS + 500);
     }
+    store.set(OUTBOX, JSON.stringify(outbox));
     save(); renderList(); renderCheck();
-    $("add-msg").textContent = sharing && !plausible
-      ? "That's far from the usual range, so it's saved on this phone but not shared. Check for a missing or extra zero." : "";
-    const n = reports.length;
+    $("add-msg").textContent = BuleVerdict.keptBack(it, plan.why); // why it stayed on this phone, if it did
+    // Undo takes this "I paid" back: off the phone, and out of the queue before it's sent. A price checked since
+    // then is kept (undo in trips.js).
+    const after = { checks, trip: { ...trip }, ended };
+    const undo = { label: "Undo", run: () => {
+      outbox = [...BuleShared.drop(outbox, now), ...before.dropped];
+      store.set(OUTBOX, JSON.stringify(outbox));
+      const was = BuleTrips.undo(before, after, { checks, trip, ended }, now);
+      ({ checks, trip, ended } = was); ({ reports, amend } = before);
+      if (!was.fresh) suggest = before.suggest;
+      undoUntil = 0;
+      if (!before.nudged) nudged.delete(payKey);
+      $("nudge").hidden = !amend;
+      // They've moved to something else since: the earlier price stands, and is sent as it is.
+      if (amend && (amend.city !== state.city || amend.item !== item().id)) releaseHeld();
+      justPaid = ""; $("add-msg").textContent = "";
+      save(); saveTrip(); renderList(); renderCheck(); renderTrip();
+      toast(BuleVerdict.undone({ back, shared: plan.share }));
+    } };
+    const n = reports.length, ms = BuleShared.HOLD_MS;
     if (saved > 0) {
-      toast(`Thanks! You saved ${homeIn(saved, state.city)} on that. ${homeFmt(tripAmount(trip))} this trip.`, 5000);
+      toast(`Thanks! You saved ${homeIn(saved, state.city)} on that. ${homeFmt(tripAmount(trip))} this trip.`, ms, undo);
       // Google Analytics gets a rough band in dollars only, never the amount, the item or the prices.
       if (typeof gtag === "function") gtag("event", "trip_saving", { bucket: BuleTrips.bucket(saved * city().toUSD) });
+    } else if (replaced) {
+      toast(`Updated. Your price for this is now ${local(p)}.`, ms, undo);
     } else {
-      toast(n === 1 ? `Thanks! Your first price is in. It helps every traveller who checks this price in ${city().name}.`
-        : `Thanks! That's ${n} prices you've added. Each one makes Bule more accurate for the next traveller.`, 4000);
+      // Only what's true: one price changes nothing until enough travellers have added one (verdict.js).
+      toast(BuleVerdict.thanks(it, { n, min: MIN_PRICES, shared: plan.share }), ms, undo);
     }
     if (nudge) {
       nudged.add(payKey);
       amend = { city: state.city, item: it.id, quote: p, at: now, held: heldEntry };
       $("nudge").hidden = false;
     }
-    renderTrip();
+    renderTrip(); // on a phone the line is under the keypad (app.css), so the keys don't move when it appears
     track("price_added", { city_id: state.city, item_id: it.id });
+    offerKeep(saved);
     flush();
   });
   $("clear").addEventListener("click", () => {
+    const where = window.BuleAccount && BuleAccount.signedIn() ? "this phone and your account" : "this phone";
     if (reports.some(r => r.city === state.city && r.saved > 0) &&
-      !confirm(`Remove your prices for ${city().name} from this phone? The savings you recorded in ${city().name} are removed too, and come off your trip total.`)) return;
+      !confirm(`Remove your prices for ${city().name} from ${where}? The savings you recorded in ${city().name} are removed too, and come off your trip total.`)) return;
     reports = reports.filter(r => r.city !== state.city);
+    // Prices for this city that haven't been sent yet are dropped too, so they never reach the shared table.
+    outbox = BuleShared.dropCity(outbox, state.city);
+    store.set(OUTBOX, JSON.stringify(outbox));
+    if (amend && amend.city === state.city) { amend = null; $("nudge").hidden = true; }
     save(); renderList(); renderCheck(); renderTrip();
-    toast(`Removed your prices for ${city().name}`);
+    toast(`Removed your prices for ${city().name}`); // also takes any Undo off the screen
   });
 
   const api = (path, opts = {}) => fetch(SHARING.url.replace(/\/$/, "") + "/rest/v1/" + path, {
@@ -582,21 +721,23 @@
 
   let flushing = false;
   async function flush() {
-    // Held prices (see releaseHeld) stay in the outbox and wait.
-    if (!sharing || flushing || !BuleTrips.sendable(outbox).length || !navigator.onLine) return;
+    if (!sharing || flushing || !navigator.onLine) return;
     flushing = true;
+    let sent = false;
     try {
-      const batch = BuleTrips.sendable(outbox).slice(0, 20);
-      const res = await api("price_reports", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(batch) });
-      // 4xx means the server rejected them (bad data or the daily limit), so drop them rather than retry forever.
-      if (res.ok || (res.status >= 400 && res.status < 500)) {
-        outbox = outbox.filter(o => !batch.includes(o));
-        localStorage.setItem(OUTBOX, JSON.stringify(outbox));
-        if (res.ok) loadStats();
-        if (BuleTrips.sendable(outbox).length) setTimeout(() => { flushing = false; flush(); }, 0);
+      // Held prices (Undo still on offer, or the "Paid less?" line up) stay in the outbox and wait.
+      // One price per request, so one the server turns down doesn't take the others with it.
+      for (let next; navigator.onLine && (next = BuleShared.sendable(outbox, Date.now())[0]);) {
+        const res = await api("price_reports", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(BuleShared.wire(next)) });
+        // 4xx means the server rejected it (bad data or the daily limit), so drop it rather than retry forever.
+        if (!res.ok && !(res.status >= 400 && res.status < 500)) break;
+        outbox = outbox.filter(o => o !== next);
+        store.set(OUTBOX, JSON.stringify(outbox));
+        sent = sent || res.ok;
       }
     } catch {} // offline or server down: try again later
     finally { flushing = false; }
+    if (sent) loadStats();
   }
 
   async function loadStats() {
@@ -606,10 +747,10 @@
       if (!res.ok) return;
       const next = {};
       for (const r of await res.json()) {
-        next[r.city_id + "/" + r.item_id] = { n: r.n, p25: +r.p25, median: +r.median, p75: +r.p75, last_at: r.last_at };
+        next[r.city_id + "/" + r.item_id] = { n: +r.n, p25: +r.p25, median: +r.median, p75: +r.p75, last_at: r.last_at };
       }
       stats = next;
-      localStorage.setItem(STATS, JSON.stringify(stats));
+      store.set(STATS, JSON.stringify(stats));
       renderList(); renderCheck();
     } catch {}
   }
@@ -685,28 +826,33 @@
 
   // ---------- show my offer: a card to hold up to the driver or seller ----------
   // The "Offer" number from the verdict, as big as the screen allows, in black on white so it reads in sunlight.
-  // The line under it is the city's own phrase for asking for less, from "What to say". Nothing is translated here:
-  // a city with no such phrase shows the number and the currency only.
+  // The words under it are the city's own phrase for asking for less, in writing the seller can read: see
+  // offerWords in verdict.js. Nothing is translated here, and some cities show the number and the currency only.
   const offerCard = $("offer-card");
-  const askLower = () => city().phrases.find(p => /\b(lower|go down|less|cheaper|discount)\b/i.test(p.means));
   $("offer-btn").addEventListener("click", () => {
     const it = item(), q = Number(digits), v = q && judge(it, q);
     if (!v || !v.move) return;
-    const offer = num(v.move[0].v), say = askLower();
+    const offer = num(v.move[0].v), w = BuleVerdict.offerWords(city());
     $("offer-num").textContent = offer;
     // Sized so the whole number fits across the screen, however many digits it has.
     $("offer-num").style.fontSize = `min(${Math.floor(150 / Math.max(offer.length, 3))}vw, 30vh)`;
     $("offer-cur").textContent = city().unit;
-    $("offer-say").hidden = $("offer-means").hidden = !say;
-    $("offer-say").textContent = say ? say.say : ""; $("offer-say").lang = city().lang;
-    $("offer-means").textContent = say ? say.means : "";
+    const say = $("offer-say"), roman = $("offer-roman"), means = $("offer-means");
+    say.hidden = means.hidden = !w; roman.hidden = !w || !w.small;
+    say.textContent = w ? w.big : ""; say.lang = w ? w.bigLang : "";
+    roman.textContent = w ? w.small : ""; roman.lang = w ? w.smallLang : "";
+    means.textContent = w ? w.means : "";
     offerCard.showModal();
-    if (typeof gtag === "function") gtag("event", "show_offer", { city_id: state.city, item_id: it.id, verdict: v.state, phrase: say ? "yes" : "no" });
+    const phrase = !w ? "no" : w.small ? "native" : "yes";
+    if (typeof gtag === "function") gtag("event", "show_offer", { city_id: state.city, item_id: it.id, verdict: v.state, phrase });
   });
   offerCard.addEventListener("click", () => offerCard.close());
 
   // ---------- share a verdict ----------
-  const shareUrl = (it) => `https://bule.life/?city=${state.city}&item=${it.id}`;
+  // Tagged, so friends who arrive from a shared verdict or trip card can be counted (the tags name the
+  // card and the city, nothing about either person). account.js tidies them out of the address on arrival.
+  const shareTags = (kind, cityId) => `utm_source=share&utm_medium=${kind}&utm_campaign=${cityId}`;
+  const shareUrl = (it) => `https://bule.life/?city=${state.city}&item=${it.id}&${shareTags("verdict", state.city)}`;
   // A picture of the verdict for stories and chats: the colours match the verdict on screen.
   // The picture cards (a verdict, or a trip) share the size, the colours and the "Bule" at the top. `paint` draws the rest.
   function card(paint) {
@@ -726,9 +872,12 @@
       g.fillStyle = col("--muted"); g.font = font(500, 40); g.fillText(`${it.name} in ${city().name}`, 80, 260);
       g.fillStyle = col("--paper"); g.font = font(800, 120); g.fillText(`${num(q)} ${city().unit}`, 80, 400);
       g.fillStyle = bg; g.beginPath(); g.roundRect(60, 470, W - 120, 520, 48); g.fill();
-      g.fillStyle = ink; g.font = font(1000, 150); g.fillText(v.word, 120, 680);
+      // The softer words for an estimate ("Looks very high.") are longer, so shrink the type until they fit.
+      let px = 150; g.fillStyle = ink; g.font = font(1000, px);
+      while (px > 80 && g.measureText(v.word).width > W - 240) g.font = font(1000, px -= 6);
+      g.fillText(v.word, 120, 680);
       g.font = font(600, 46);
-      const words = `Usually ${range(it)}.`.split(" "); let line = "", y = 800;
+      const words = `${BuleVerdict.usual(it, range(it))}.`.split(" "); let line = "", y = 800;
       for (const w of words) { if (g.measureText(line + w).width > W - 240) { g.fillText(line, 120, y); line = ""; y += 62; } line += w + " "; }
       g.fillText(line, 120, y);
       g.fillStyle = col("--paper"); g.font = font(700, 52); g.fillText("Check your price before you pay", 80, 1150);
@@ -752,7 +901,7 @@
   $("share").addEventListener("click", () => {
     const it = item(), q = Number(digits), v = q && judge(it, q);
     if (!v) return;
-    const text = `Quoted ${local(q)} for ${it.name.charAt(0).toLowerCase() + it.name.slice(1)} in ${city().name}. Bule says: ${v.word} (usually ${range(it)})`;
+    const text = `Quoted ${local(q)} for ${it.name.charAt(0).toLowerCase() + it.name.slice(1)} in ${city().name}. Bule says: ${v.word} (${BuleVerdict.usual(it, range(it)).replace(/^./, ch => ch.toLowerCase())})`;
     if (typeof gtag === "function") gtag("event", "share", { method: "verdict", city_id: state.city, item_id: it.id, verdict: v.state });
     sendShare(text, shareUrl(it), () => verdictCard(it, q, v));
   });
@@ -800,12 +949,13 @@
     const where = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} & ${names[1]}` : `${names.length} cities`;
     if (typeof gtag === "function") gtag("event", "share_trip", { placement: t === suggest ? "trip_end" : "home" });
     const text = `I saved ${homeFmt(tripSaved(t))} in ${where}, with ${n} ${n === 1 ? "price" : "prices"} checked. Paid fair prices with Bule ·`;
-    sendShare(text, `https://bule.life/?city=${ids[ids.length - 1]}`, () => tripCard(t));
+    sendShare(text, `https://bule.life/?city=${ids[ids.length - 1]}&${shareTags("trip", ids[ids.length - 1])}`, () => tripCard(t));
   });
   $("trip-x").addEventListener("click", () => { suggest = null; renderTrip(); });
   $("trip-new").addEventListener("click", () => {
     if (!confirm("Start a new trip? The savings total starts again from zero. Your prices stay on this phone.")) return;
-    trip = null; suggest = null; saveTrip(); renderTrip();
+    // `reset` is so the old trip doesn't come back from the account, or from another phone (sync.js).
+    trip = null; suggest = null; kept = { ...kept, reset: Date.now() }; saveTrip(); renderTrip();
   });
 
   // ---------- booking links (see AFFILIATES in config.js) ----------
@@ -865,9 +1015,18 @@
 
   // ---------- welcome, on the first visit ----------
   const welcome = $("welcome"), WELCOMED = "bule.welcomed.v1";
-  const welcomeCity = () => { $("welcome-city").textContent = `Where are you going? ${city().name}`; };
+  // With no guess and no city chosen, choosing where they're going is the main button and Start comes second.
+  // Once there's a city (guessed, or just picked from the list), Start is the main button again.
+  const welcomeCity = () => {
+    const c = $("welcome-city"), go = $("welcome-go");
+    c.className = unpicked ? "paid-btn" : "chip";
+    c.textContent = unpicked ? "Choose where you're going" : `Where are you going? ${city().name}`;
+    go.className = unpicked ? "link start-with" : "paid-btn";
+    go.textContent = unpicked ? `Or start with ${city().name}` : "Start";
+  };
   function openWelcome() {
     welcomeCity(); welcome.showModal();
+    funnel("welcome_shown", { first_visit: store.get(WELCOMED) ? "no" : "yes" });
     // Focus the close button at the top, not Start: phones scroll to whatever has focus, which pushed the title off the top.
     $("welcome-x").focus({ preventScroll: true });
     const top = () => { welcome.querySelector(".sheet-in").scrollTop = 0; welcome.scrollTop = 0; };
@@ -875,10 +1034,12 @@
   }
   $("welcome-city").addEventListener("click", (e) => openPicker("city", e.currentTarget));
   picker.addEventListener("close", welcomeCity);
-  const closeWelcome = () => { try { localStorage.setItem(WELCOMED, "yes"); } catch {} welcome.close(); };
-  $("welcome-go").addEventListener("click", closeWelcome);
-  $("welcome-x").addEventListener("click", closeWelcome);
-  welcome.addEventListener("cancel", () => { try { localStorage.setItem(WELCOMED, "yes"); } catch {} });
+  const closeWelcome = () => { store.set(WELCOMED, "yes"); welcome.close(); };
+  // "Every price is our own estimate for now", from the same count as the note under each list (verdict.js).
+  $("welcome-note").textContent = BuleVerdict.welcomeNote(Object.values(CITIES).flatMap(c => c.items));
+  $("welcome-go").addEventListener("click", () => { funnel("welcome_start", { city_id: state.city }); closeWelcome(); });
+  $("welcome-x").addEventListener("click", () => { funnel("welcome_close"); closeWelcome(); });
+  welcome.addEventListener("cancel", () => { funnel("welcome_close"); store.set(WELCOMED, "yes"); });
   document.addEventListener("click", (e) => { if (e.target.closest("[data-welcome]")) openWelcome(); });
 
   // ---------- about, and the tip links (see TIP_URL in config.js) ----------
@@ -894,9 +1055,17 @@
   about.addEventListener("click", (e) => { if (e.target === about) about.close(); });
 
   let toastTimer;
-  function toast(msg, ms = 2400) {
+  // `action` adds one button to the message, like Undo: { label, run }. It goes when the message does.
+  function toast(msg, ms = 2400, action) {
     const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+    if (action) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = action.label;
+      b.addEventListener("click", () => { clearTimeout(toastTimer); t.classList.remove("show"); t.textContent = ""; action.run(); });
+      t.append(" ", b);
+    }
+    // The text is put back on its own so a button that has slid off the screen can't still be reached.
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove("show"); if (action) t.textContent = msg; }, ms);
   }
 
   // ---------- offline and install ----------
@@ -907,54 +1076,203 @@
     else if (offlineReady) { status.hidden = false; status.className = "status"; status.textContent = "Works offline"; }
     else status.hidden = true;
   }
+  // On a phone the header only has room for a dot, so the words are said as a message: once per phone when
+  // Bule has been saved, and once per visit when the signal goes.
+  const SAVED_SAID = "bule.offline.v1";
+  let saidNoSignal = false;
+  // A message would sit behind an open sheet, so it waits until the sheet is closed.
+  function whenClear(fn) {
+    const d = document.querySelector("dialog[open]");
+    if (d) d.addEventListener("close", () => whenClear(fn), { once: true }); else fn();
+  }
+  // A message that can wait, so it isn't over the keys while someone is using them (the rule is in first.js).
+  let lastTouch = Date.now(); // opening the page counts: the first price is often typed straight away
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => { lastTouch = Date.now(); }, { capture: true, passive: true });
+  function whenQuiet(fn) {
+    whenClear(() => {
+      const wait = BuleFirst.quietWait({ now: Date.now(), lastTouch, undoUntil });
+      if (wait) setTimeout(() => whenQuiet(fn), wait); else fn();
+    });
+  }
   addEventListener("online", () => { updateStatus(); flush(); loadStats(); });
-  addEventListener("offline", updateStatus);
+  addEventListener("offline", () => {
+    updateStatus();
+    if (saidNoSignal) return;
+    saidNoSignal = true;
+    whenClear(() => { if (!navigator.onLine) toast("No signal. Prices still work.", 4000); });
+  });
 
   // Service workers need https or localhost, so this does nothing when the file is opened directly.
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    // Newer prices, or a newer app, have been saved on the phone (see sw.js). update.js holds the rule: reload
+    // when nothing is typed, otherwise offer it, and never on a first visit, when Bule is only being saved.
+    const hadWorker = !!navigator.serviceWorker.controller;
+    let updated = false;
+    // A reload for an update is noted for this tab, so a second signal for the same release, a moment later,
+    // can't make the page jump twice. Session storage can be blocked, so it's never relied on.
+    const RELOADED = "bule.reloaded";
+    const lastReload = () => { try { return Number(sessionStorage.getItem(RELOADED)) || 0; } catch { return 0; } };
+    const reload = () => { try { sessionStorage.setItem(RELOADED, String(Date.now())); } catch {} location.reload(); };
+    const newCopy = () => {
+      const what = BuleUpdate.next({ hadWorker, typed: !!digits, sheetOpen: !!document.querySelector("dialog[open]"),
+        done: updated, lastReload: lastReload(), now: Date.now() });
+      if (what === "nothing") return;
+      updated = true;
+      if (what === "reload") reload();
+      else whenClear(() => toast("New prices ready.", 30000, { label: "Tap to refresh", run: reload }));
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", newCopy);
+    navigator.serviceWorker.addEventListener("message", (e) => { if (BuleUpdate.isNews(e.data)) newCopy(); });
     navigator.serviceWorker.register("sw.js")
       .then(() => navigator.serviceWorker.ready)
-      .then(() => { offlineReady = true; updateStatus(); })
+      .then(() => {
+        offlineReady = true; updateStatus();
+        if (store.get(SAVED_SAID)) return;
+        whenQuiet(() => { store.set(SAVED_SAID, "yes"); toast("Saved. Bule now works with no signal.", 4000); });
+      })
       .catch(() => {});
   }
   updateStatus();
 
-  // Chrome and Edge offer their own install prompt. Safari and Firefox don't, so we show the steps instead.
+  // Chrome and Edge offer their own install prompt, and hand it over in `beforeinstallprompt`. It's kept so the
+  // Install button and the line after a verdict can show it at a useful moment, and it can be used once.
+  // Safari and Firefox have no prompt, so they get the steps instead.
   let installPrompt = null;
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const ua = navigator.userAgent;
   const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const installBtn = $("install"), installHelp = $("install-help");
+  const android = /android/i.test(ua);
+  // Inside Instagram, Facebook or TikTok's own browser nothing can be added to the home screen, so Install
+  // gives the steps to open Bule in Safari or Chrome first (first.js spots those browsers).
+  const inApp = BuleFirst.inApp(ua), browser = ios ? "Safari" : "Chrome";
+  const installBtn = $("install"), installHelp = $("install-help"), invite = $("invite");
   installBtn.hidden = !!standalone;
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; });
-  installBtn.addEventListener("click", async () => {
+  // Analytics hears when the install line was shown (install_prompt_shown), when Install was tapped
+  // (install_click), and how the browser's own prompt or the line ended (install_prompt, with a result).
+  // Each says where it was, the kind of phone, and whether it was inside Instagram, Facebook or TikTok.
+  // iPhones never report an install, so install_click is the nearest count there is for them.
+  const platform = ios ? "ios" : android ? "android" : "desktop";
+  const installSeen = (name, placement, extra) => funnel(name, { placement, platform, in_app: inApp ? "yes" : "no", ...extra });
+  const installEvent = (result, placement) => installSeen("install_prompt", placement, { result });
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; installBtn.hidden = false; });
+  async function install(placement) {
+    installSeen("install_click", placement, { prompt: installPrompt ? "browser" : "steps" });
     if (installPrompt) {
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      installPrompt = null;
+      const prompt = installPrompt;
+      installPrompt = null; // the browser lets a prompt be shown once
+      try { prompt.prompt(); installEvent((await prompt.userChoice).outcome, placement); } catch {}
       return;
     }
-    const steps = ios ? ["Tap the Share button, the square with an arrow. In Safari it's at the bottom of the screen. In Chrome it's at the top.",
-                         "Scroll down and tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>."]
-      : /android/i.test(ua) ? ["Open your browser's menu, the three dots.", "Tap <b>Install app</b> or <b>Add to Home screen</b>.",
-                               "If you don't see either, open this page in Chrome and try again."]
+    const steps = inApp ? ["Tap the menu, the three dots. It's usually at the top right.",
+                           `Tap <b>Open in ${browser}</b>. It may say <b>Open in browser</b> or <b>Open in external browser</b>.`,
+                           `In ${browser}, tap <b>Install</b> at the top of Bule.`]
+      : ios ? ["Tap the Share button, the square with an arrow. In Safari it's at the bottom of the screen. In Chrome it's at the top.",
+               "Scroll down and tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>."]
+      : android ? ["Open your browser's menu, the three dots.", "Tap <b>Install app</b> or <b>Add to Home screen</b>.",
+                   "If you don't see either, open this page in Chrome and try again."]
       : /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua) ? ["In the menu bar, choose <b>File</b>, then <b>Add to Dock</b>."]
       : ["Look for the install icon at the right of the address bar, or open the browser menu and choose <b>Install Bule</b>.",
          "If there isn't one, open Bule on your phone instead, where it's most useful."];
+    $("install-h").textContent = inApp ? `Open Bule in ${browser} first` : "Add Bule to your home screen";
     $("install-steps").innerHTML = steps.map(t => `<li>${t}</li>`).join("");
+    const where = inApp === "this app" ? "This app's built-in browser" : `${inApp}'s built-in browser`;
+    $("install-note").textContent = inApp
+      ? `${where} can't add Bule to your home screen, and it won't keep your prices for next time. No menu? Copy the link and paste it into ${browser}.`
+      : "After that, open Bule from your home screen. It works with no signal.";
+    $("install-copy").hidden = !inApp;
+    $("install-copy").textContent = "Copy the link";
     installHelp.showModal();
+    // The steps to leave Instagram, Facebook or TikTok's browser were shown. `app` is which one, never who.
+    if (inApp) funnel("open_in_browser_hint", { placement: "install", platform, app: inApp });
+  }
+  installBtn.addEventListener("click", () => install("header"));
+  // The link opens the same city in the other browser. It carries nothing about the person.
+  $("install-copy").addEventListener("click", async (e) => {
+    try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?city=${state.city}`); e.currentTarget.textContent = "Copied"; }
+    catch { e.currentTarget.textContent = "Couldn't copy. Type bule.life instead."; }
   });
   $("install-x").addEventListener("click", () => installHelp.close());
   installHelp.addEventListener("click", (e) => { if (e.target === installHelp) installHelp.close(); });
-  addEventListener("appinstalled", () => { installBtn.hidden = true; toast("Bule installed"); track("install"); });
+  addEventListener("appinstalled", () => { installBtn.hidden = true; invite.hidden = true; toast("Bule installed"); track("install"); });
+
+  // ---------- "Add Bule to your home screen", once, after the first verdict ----------
+  // Offline use is the reason to keep Bule, and it works best from the home screen. So the first time a verdict
+  // has settled, one line under the keypad says so, wired to the same Install steps. Once per phone, and never
+  // when Bule is already on the home screen. On a computer it only shows if the browser has offered a prompt.
+  const INVITED = "bule.invite.v1";
+  // Anything that changes height above the keypad moves it. Scroll by the same amount, so the keys stay under the thumb.
+  // But never so far that the number being typed leaves the top of the screen: first.js caps it, with a little room.
+  function steady(change) {
+    const before = $("pad").getBoundingClientRect().top;
+    change();
+    const moved = $("pad").getBoundingClientRect().top - before;
+    const by = BuleFirst.steadyScroll(moved, $("entry-wrap").getBoundingClientRect().top - 8);
+    if (by) window.scrollBy({ top: by, behavior: "instant" });
+  }
+  function offerInstall() {
+    if (standalone || store.get(INVITED) || !(installPrompt || ios || android)) return;
+    if (!$("nudge").hidden || document.querySelector("dialog[open]")) return; // busy: the next verdict will do
+    store.set(INVITED, "yes");
+    $("invite-before").textContent = "Going soon? ";
+    $("invite-go").textContent = inApp ? `Open Bule in ${browser}` : "Add Bule to your home screen";
+    $("invite-after").textContent = inApp ? " to keep it on your phone. There it works with no signal." : " and it works with no signal.";
+    invite.hidden = false;
+    installSeen("install_prompt_shown", "verdict");
+  }
+  $("invite-go").addEventListener("click", () => { invite.hidden = true; install("verdict"); });
+  $("invite-x").addEventListener("click", () => { invite.hidden = true; installEvent("closed", "verdict"); });
+
+  // ---------- "Keep your trip: save it to a free account", once ----------
+  // The one moment Bule asks for an account: after a first saving or a second real check, when there's a trip
+  // worth keeping. Once per phone, never to someone signed in, and only once accounts really do save a trip
+  // (account.js asks the database, so nothing is promised before account-data.sql has been run). The rule is
+  // in sync.js. It never changes a price or a verdict.
+  const KEEP = "bule.keep.v1", keepLine = $("keep");
+  const keepEvent = (action) => { if (typeof gtag === "function") gtag("event", "account_prompt", { action }); };
+  function offerKeep(saved) {
+    const A = window.BuleAccount;
+    const ask = () => ({ signedIn: A.signedIn(), seen: !!store.get(KEEP), checks: trip ? trip.checks : 0, saved,
+      busy: !$("nudge").hidden || !invite.hidden || !!document.querySelector("dialog[open]") });
+    // Decided before asking the database anything, and again when it answers, in case something changed.
+    if (!A || !A.canSave || !BuleSync.offerKeep({ ...ask(), saves: true })) return;
+    A.canSave().then((saves) => {
+      if (!BuleSync.offerKeep({ ...ask(), saves })) return;
+      store.set(KEEP, "yes");
+      keepLine.hidden = false;
+      keepEvent("shown");
+    });
+  }
+  $("keep-go").addEventListener("click", () => { keepLine.hidden = true; keepEvent("tapped"); BuleAccount.open("signup"); });
+  $("keep-x").addEventListener("click", () => { keepLine.hidden = true; keepEvent("closed"); });
+
+  // ---------- the account's copy of the prices and trip ----------
+  // account.js fetches and sends; sync.js merges. This hands over this phone's copy, and takes the merged one.
+  if (window.BuleAccount && BuleAccount.onData) BuleAccount.onData({
+    get: () => ({ v: 1, at: kept.at, reports, removed: kept.removed, restored: kept.restored, reset: kept.reset, trip, ended }),
+    set(doc) {
+      reports = savedReports = doc.reports; trip = doc.trip; ended = doc.ended;
+      kept = { removed: doc.removed, restored: doc.restored, reset: doc.reset, at: doc.at };
+      store.set(KEPT, JSON.stringify(kept)); store.set(REPORTS, JSON.stringify(reports));
+      try { store.set(TRIP, JSON.stringify({ trip, ended, checks })); } catch {}
+      if (amend && !reports.some(r => r.at === amend.at)) { amend = null; $("nudge").hidden = true; } // removed on another phone
+      keepLine.hidden = true;
+      renderList(); renderCheck(); renderTrip();
+    },
+    busy: () => Date.now() < undoUntil,
+    city: () => state.city,
+  });
 
   $("add-note").textContent = sharing
     ? "Your prices show as marks on the scale, and are shared with other travellers without your name. If you're offline, they're sent when you're back online."
     : "Your prices show as marks on the scale. They stay on this phone.";
 
+  // A first visit from a link that names a city (an ad, a shared verdict, a price page) skips the welcome sheet:
+  // they came for that city. One line in the empty card says what to do instead, and the sheet counts as seen,
+  // so it doesn't turn up on their second visit.
+  const seen = store.get(WELCOMED);
+  if (!seen && CITIES[linked]) { intro = true; store.set(WELCOMED, "yes"); }
   renderCity();
-  let seen = "yes"; try { seen = localStorage.getItem(WELCOMED); } catch {}
-  if (!seen && !linked && !standalone) openWelcome();
+  if (!seen && !CITIES[linked] && !standalone) openWelcome();
   // "home" tells you whether it was opened from the home screen or in the browser.
   track("open", { city_id: state.city, detail: standalone ? "home" : "browser" });
   flush();
